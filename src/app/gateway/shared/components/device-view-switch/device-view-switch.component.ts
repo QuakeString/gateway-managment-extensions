@@ -14,7 +14,17 @@
 /// limitations under the License.
 ///
 
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import {
+  afterNextRender,
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  EventEmitter,
+  inject,
+  Injector,
+  Input,
+  Output
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { SharedModule } from '@shared/public-api';
 
@@ -27,16 +37,6 @@ export function initialDeviceDialogView(isEdit: boolean): DeviceDialogView {
   return isEdit ? 'mapping' : 'connection';
 }
 
-/** Where a device dialog opens. The body grows with the open view (Data Mapping
- *  is short, Connection up to 670px), so a centred dialog would jump when the
- *  view changes. Pin its top where the full-height dialog would sit centred;
- *  phones keep the full-screen dialog. */
-export function deviceDialogPosition(): { top: string } | undefined {
-  return window.matchMedia('(min-width: 600px)').matches
-    ? { top: 'max(16px, calc(50vh - 395px))' }
-    : undefined;
-}
-
 /**
  * The Connection | Data Mapping switch in a device dialog's title bar,
  * the same in every connector's device dialog.
@@ -45,7 +45,7 @@ export function deviceDialogPosition(): { top: string } | undefined {
   selector: 'st-device-view-switch',
   template: `
     <tb-toggle-select class="st-device-view-switch" appearance="fill"
-                      [ngModel]="view" (ngModelChange)="viewChange.emit($event)">
+                      [ngModel]="view" (ngModelChange)="switchTo($event)">
       <tb-toggle-option value="connection">{{ 'gateway.device-view-connection' | translate }}</tb-toggle-option>
       <tb-toggle-option value="mapping">{{ 'gateway.device-view-mapping' | translate }}</tb-toggle-option>
     </tb-toggle-select>
@@ -58,4 +58,46 @@ export function deviceDialogPosition(): { top: string } | undefined {
 export class DeviceViewSwitchComponent {
   @Input() view: DeviceDialogView = 'connection';
   @Output() viewChange = new EventEmitter<DeviceDialogView>();
+
+  private readonly host = inject(ElementRef<HTMLElement>);
+  private readonly injector = inject(Injector);
+  private glideEnd?: () => void;
+
+  /** Switches the view, and lets the centred dialog glide to its new height
+   *  instead of jumping. */
+  switchTo(view: DeviceDialogView): void {
+    const surface = (this.host.nativeElement as HTMLElement).closest<HTMLElement>('.mat-mdc-dialog-surface');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    // From the height on screen, even half way through a glide.
+    const from = surface?.getBoundingClientRect().height;
+    this.glideEnd?.();
+    this.viewChange.emit(view);
+    if (!surface || reduced || !from) {
+      return;
+    }
+    // After the new view is rendered and before it is painted.
+    afterNextRender(() => {
+      const to = surface.getBoundingClientRect().height;
+      if (Math.abs(to - from) < 2) {
+        return;
+      }
+      surface.style.height = `${from}px`;
+      surface.style.overflow = 'hidden';
+      surface.getBoundingClientRect();
+      surface.style.transition = 'height 200ms ease';
+      surface.style.height = `${to}px`;
+      const done = () => {
+        clearTimeout(timer);
+        surface.removeEventListener('transitionend', onEnd);
+        surface.style.removeProperty('height');
+        surface.style.removeProperty('overflow');
+        surface.style.removeProperty('transition');
+        this.glideEnd = undefined;
+      };
+      const onEnd = (e: TransitionEvent) => e.target === surface && done();
+      const timer = setTimeout(done, 300);
+      surface.addEventListener('transitionend', onEnd);
+      this.glideEnd = done;
+    }, {injector: this.injector});
+  }
 }
