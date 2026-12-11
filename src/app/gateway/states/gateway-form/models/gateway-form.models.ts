@@ -124,13 +124,13 @@ interface ConnectorConfig {
 }
 
 interface GatewayMainSetting {
-  sentient: GatewayMainThingsboardSetting;
+  sentient: GatewayMainPlatformSetting;
   connectors: Array<GatewayMainConnector>,
   logs: string,
   storage: GatewayStorage
 }
 
-interface GatewayMainThingsboardSetting {
+interface GatewayMainPlatformSetting {
   host: string,
   remoteConfiguration: boolean,
   port: number,
@@ -317,7 +317,7 @@ function gatewayMainConfigJSON(gatewayConfiguration: GatewayFormModels): Gateway
       cert: gatewayConfiguration.certPath
     }
   }
-  const sentient: GatewayMainThingsboardSetting = {
+  const sentient: GatewayMainPlatformSetting = {
     host: gatewayConfiguration.host,
     remoteConfiguration: gatewayConfiguration.remoteConfiguration,
     port: gatewayConfiguration.port,
