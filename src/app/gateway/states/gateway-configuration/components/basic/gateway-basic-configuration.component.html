@@ -32,26 +32,26 @@
           </div>
           <div class="no-border no-padding tb-standard-fields xs:flex-col flex gap-2">
             <mat-form-field appearance="outline" class="flex flex-1">
-              <mat-label translate>gateway.thingsboard-host</mat-label>
+              <mat-label translate>gateway.platform-host</mat-label>
               <input matInput formControlName="host"/>
               <mat-icon matIconSuffix style="cursor:pointer;"
                         matTooltip="{{ 'gateway.hints.host' | translate }}">info_outlined
               </mat-icon>
               @if (basicFormGroup.get('sentient.host').hasError('required')) {
-                <mat-error>{{ 'gateway.thingsboard-host-required' | translate }}</mat-error>
+                <mat-error>{{ 'gateway.platform-host-required' | translate }}</mat-error>
               }
             </mat-form-field>
             <mat-form-field appearance="outline" class="flex flex-1">
-              <mat-label translate>gateway.thingsboard-port</mat-label>
+              <mat-label translate>gateway.platform-port</mat-label>
               <input matInput formControlName="port" type="number" min="0"/>
               @if (basicFormGroup.get('sentient.port').hasError('required')) {
-                <mat-error>{{ 'gateway.thingsboard-port-required' | translate }}</mat-error>
+                <mat-error>{{ 'gateway.platform-port-required' | translate }}</mat-error>
               } @else if (basicFormGroup.get('sentient.port').hasError('min')) {
-                <mat-error>{{ 'gateway.thingsboard-port-min' | translate }}</mat-error>
+                <mat-error>{{ 'gateway.platform-port-min' | translate }}</mat-error>
               } @else if (basicFormGroup.get('sentient.port').hasError('max')) {
-                <mat-error>{{ 'gateway.thingsboard-port-max' | translate }}</mat-error>
+                <mat-error>{{ 'gateway.platform-port-max' | translate }}</mat-error>
               } @else if (basicFormGroup.get('sentient.port').hasError('pattern')) {
-                <mat-error>{{ 'gateway.thingsboard-port-pattern' | translate }}</mat-error>
+                <mat-error>{{ 'gateway.platform-port-pattern' | translate }}</mat-error>
               }
               <mat-icon matIconSuffix style="cursor:pointer;"
                         matTooltip="{{ 'gateway.hints.port' | translate }}">info_outlined

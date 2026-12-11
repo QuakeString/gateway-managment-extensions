@@ -244,7 +244,7 @@ export class GatewayBasicConfigurationComponent implements OnChanges, AfterViewI
 
   private initBasicFormGroup(): void {
     this.basicFormGroup = this.fb.group({
-      sentient: this.initThingsboardFormGroup(),
+      sentient: this.initPlatformFormGroup(),
       storage: [],
       grpc: [],
       connectors: this.fb.array([]),
@@ -252,7 +252,7 @@ export class GatewayBasicConfigurationComponent implements OnChanges, AfterViewI
     });
   }
 
-  private initThingsboardFormGroup(): FormGroup {
+  private initPlatformFormGroup(): FormGroup {
     return this.fb.group({
       host: [window.location.hostname, [Validators.required, Validators.pattern(/^[^\s]+$/)]],
       port: [1883, [Validators.required, Validators.min(1), Validators.max(65535), Validators.pattern(numberInputPattern)]],

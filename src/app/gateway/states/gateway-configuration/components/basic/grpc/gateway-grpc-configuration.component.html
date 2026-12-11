@@ -33,16 +33,16 @@
                     matTooltip="{{ 'gateway.hints.server-port' | translate }}">info_outlined
           </mat-icon>
           <mat-error *ngIf="grpcFormGroup.get('serverPort').hasError('required')">
-            {{ 'gateway.thingsboard-port-required' | translate }}
+            {{ 'gateway.platform-port-required' | translate }}
           </mat-error>
           <mat-error *ngIf="grpcFormGroup.get('serverPort').hasError('min')">
-            {{ 'gateway.thingsboard-port-min' | translate }}
+            {{ 'gateway.platform-port-min' | translate }}
           </mat-error>
           <mat-error *ngIf="grpcFormGroup.get('serverPort').hasError('max')">
-            {{ 'gateway.thingsboard-port-max' | translate }}
+            {{ 'gateway.platform-port-max' | translate }}
           </mat-error>
           <mat-error *ngIf="grpcFormGroup.get('serverPort').hasError('pattern')">
-            {{ 'gateway.thingsboard-port-pattern' | translate }}
+            {{ 'gateway.platform-port-pattern' | translate }}
           </mat-error>
         </mat-form-field>
         <mat-form-field appearance="outline" class="flex">

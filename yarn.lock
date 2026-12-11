@@ -8641,9 +8641,9 @@ send@^1.1.0, send@^1.2.0:
     range-parser "^1.2.1"
     statuses "^2.0.2"
 
-"sentient-ui-types@https://github.com/QuakeString/sentient-ui-types.git#4.4.3.13":
+"sentient-ui-types@https://github.com/QuakeString/sentient-ui-types.git#4.4.3.14":
   version "4.4.3"
-  resolved "https://github.com/QuakeString/sentient-ui-types.git#eaa540b4694488e0e750a0bffabfa7f501f29320"
+  resolved "https://github.com/QuakeString/sentient-ui-types.git#14fb1b52d9a262dd5af668666c3451d100fc26df"
   dependencies:
     "@angular/animations" "22.2.6"
     "@angular/cdk" "22.2.7"

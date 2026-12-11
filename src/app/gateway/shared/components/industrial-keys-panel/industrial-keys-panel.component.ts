@@ -252,7 +252,7 @@ export class IndustrialKeysPanelComponent implements OnInit, OnChanges, OnDestro
   }
 
   private addFullscreenClass(): void {
-    // Handles both mat-dialog (`.cdk-overlay-pane`) and Thingsboard
+    // Handles both mat-dialog (`.cdk-overlay-pane`) and the platform
     // popover (`.tb-popover`) hosting — panels are rendered in both
     // depending on the caller.
     const overlay = this.elementRef.nativeElement.closest('.cdk-overlay-pane') as HTMLElement | null;
