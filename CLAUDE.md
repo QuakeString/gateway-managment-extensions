@@ -25,7 +25,8 @@ SENTIENT's module map (`modules-map.ts`) at load time.
 
 ## Build
 - No global yarn: `corepack yarn install && corepack yarn build`
-  (node from `~/.nvm/versions/node/v20.20.2/bin`). Output:
+  (node from `~/.nvm/versions/node/v24.21.0/bin`: Angular CLI 22 needs Node
+  ≥ 22.22.3 or ≥ 24.15.0; v20.20.2 stops at `ng build`). Output:
   `target/generated-resources/gateway-management-extension.js`.
 - The build has three steps (Angular 22 and later): `ng build` (ng-packagr writes
   an ES module to `dist/gateway-extension/fesm2022`), `node bundle.js` (rollup
