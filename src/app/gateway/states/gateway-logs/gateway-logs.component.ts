@@ -14,12 +14,12 @@
 /// limitations under the License.
 ///
 
-import { AfterViewInit, Component, Input, OnInit, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, Component, Input, OnInit, ViewChild, ChangeDetectionStrategy, OnDestroy } from '@angular/core';
 import { MatDialogRef } from '@angular/material/dialog';
 import { MatSort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatPaginator } from '@angular/material/paginator';
-import { DataKeyType, PageLink, Direction, SortOrder, SharedModule } from '@shared/public-api';
+import { AggregationType, DataKeyType, PageLink, Direction, SortOrder, SharedModule } from '@shared/public-api';
 import { WidgetContext } from '@home/models/widget-component.models';
 import { GatewayLogData, LogLink, GatewayStatus } from './models/public-api';
 import { CommonModule } from '@angular/common';
@@ -36,7 +36,7 @@ import { TranslateService } from '@ngx-translate/core';
     SharedModule,
     ]
 })
-export class GatewayLogsComponent implements OnInit, AfterViewInit {
+export class GatewayLogsComponent implements OnInit, AfterViewInit, OnDestroy {
 
   pageLink: PageLink;
 
@@ -94,6 +94,7 @@ export class GatewayLogsComponent implements OnInit, AfterViewInit {
     this.dataSource.sort = this.sort;
     this.dataSource.paginator = this.paginator;
     this.ctx.defaultSubscription.onTimewindowChangeFunction = timewindow => {
+      timewindow = this.rawValues(timewindow);
       this.ctx.defaultSubscription.options.timeWindowConfig = timewindow;
       this.ctx.defaultSubscription.updateDataSubscriptions();
       return timewindow;
@@ -212,18 +213,59 @@ export class GatewayLogsComponent implements OnInit, AfterViewInit {
     return log.ts;
   }
 
-  private changeSubscription() {
-    if (this.ctx.datasources && this.ctx.datasources[0].entity && this.ctx.defaultSubscription.options.datasources) {
-      this.ctx.defaultSubscription.options.datasources[0].dataKeys = [{
-        name: this.activeLink.key,
-        type: DataKeyType.timeseries,
-        settings: {}
-      }];
-      this.ctx.defaultSubscription.unsubscribe();
-      this.ctx.defaultSubscription.updateDataSubscriptions();
-      this.ctx.defaultSubscription.callbacks.onDataUpdated = () => {
-        this.updateData();
-      };
+  /**
+   * Log lines are text: an aggregated window (the widget shipped with AVG over
+   * 5 min) returns nothing for them. Always read the raw lines, newest first,
+   * whatever the widget's or dashboard's time window says.
+   */
+  private rawValues<T extends { aggregation?: any }>(timewindow: T): T {
+    if (!timewindow) {
+      return timewindow;
     }
+    const limit = Math.max(Number(timewindow.aggregation?.limit) || 0, 1000);
+    return {...timewindow, aggregation: {...(timewindow.aggregation || {}), type: AggregationType.NONE, limit}};
+  }
+
+  /** Retry timer while the widget's entity is still being resolved. */
+  private subscribeRetry: ReturnType<typeof setTimeout> | null = null;
+  private subscribeAttempts = 0;
+
+  ngOnDestroy(): void {
+    if (this.subscribeRetry) {
+      clearTimeout(this.subscribeRetry);
+      this.subscribeRetry = null;
+    }
+  }
+
+  private changeSubscription() {
+    if (this.subscribeRetry) {
+      clearTimeout(this.subscribeRetry);
+      this.subscribeRetry = null;
+    }
+    // On a fresh page load the dashboard resolves the widget's entity (alias,
+    // state entity) after this view is created, so the first call found no
+    // entity and the logs were never subscribed: the table stayed "No
+    // telemetry found" until something re-ran this. Try again until the
+    // entity is known, however slow the server is (200 ms, growing to 2 s
+    // between tries); the timer stops when the widget is destroyed.
+    if (!(this.ctx.datasources?.length && this.ctx.datasources[0].entity && this.ctx.defaultSubscription?.options?.datasources)) {
+      const delay = Math.min(200 * Math.pow(1.5, this.subscribeAttempts++), 2000);
+      this.subscribeRetry = setTimeout(() => this.changeSubscription(), delay);
+      return;
+    }
+    this.subscribeAttempts = 0;
+    // The subscription builds each request from its own timeWindowConfig.
+    const subscription = this.ctx.defaultSubscription as any;
+    subscription.timeWindowConfig = this.rawValues(subscription.timeWindowConfig);
+    this.ctx.defaultSubscription.options.datasources[0].dataKeys = [{
+      name: this.activeLink.key,
+      type: DataKeyType.timeseries,
+      settings: {}
+    }];
+    this.ctx.defaultSubscription.unsubscribe();
+    this.ctx.defaultSubscription.updateDataSubscriptions();
+    this.ctx.defaultSubscription.callbacks.onDataUpdated = () => {
+      this.updateData();
+    };
   }
 }
