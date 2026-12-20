@@ -54,6 +54,7 @@ import {
   isValidFocasAddress,
 } from '../../../models/public-api';
 import { generateSecret } from '@core/public-api';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 /**
  * Fanuc FOCAS keys panel, on the shared IndustrialKeysPanel shell and the
@@ -170,7 +171,7 @@ export class FocasDataKeysPanelComponent implements OnInit {
   addressExamples(row: FormGroup): string[] {
     const typed = (row.get('address')?.value ?? '').toString().trim().toLowerCase();
     return typed
-      ? FOCAS_ADDRESS_EXAMPLES.filter(a => a.toLowerCase().includes(typed))
+      ? searchFilter(FOCAS_ADDRESS_EXAMPLES, typed, a => [a])
       : FOCAS_ADDRESS_EXAMPLES;
   }
 

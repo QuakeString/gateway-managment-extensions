@@ -63,6 +63,7 @@ import { coerceBoolean } from '@shared/decorators/coercion';
 import {
   ModbusLegacySlaveDialogComponent
 } from '../modbus-slave-dialog/modbus-legacy-slave-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-modbus-master-table',
@@ -323,11 +324,7 @@ export class ModbusMasterTableComponent implements ControlValueAccessor, AfterVi
 
   private updateTableData(data: SlaveConfig[], textSearch?: string): void {
     if (textSearch) {
-      data = data.filter(item =>
-        Object.values(item).some(value =>
-          value.toString().toLowerCase().includes(textSearch.toLowerCase())
-        )
-      );
+      data = searchFilter(data, textSearch, item => Object.values(item).map((value: any) => value?.toString()));
     }
     this.dataSource.loadData(data);
   }

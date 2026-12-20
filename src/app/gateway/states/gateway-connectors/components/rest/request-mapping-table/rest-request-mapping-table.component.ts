@@ -31,6 +31,7 @@ import { CommonModule } from '@angular/common';
 import { isDefinedAndNotNull, isString } from '@core/public-api';
 import { TruncateWithTooltipDirective } from '../../../../../shared/directives/public-api';
 import { RestRequestsMappingDialogComponent } from '../requests-mapping-dialog/rest-requests-mapping-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-rest-request-mapping-table',
@@ -102,12 +103,11 @@ export class RestRequestMappingTableComponent extends AbstractDevicesConfigTable
 
   protected override updateTableData(data: RestRequestMappingValue[], textSearch?: string): void {
     if (textSearch) {
-      data = data.filter(item => {
-        const details = this.getRequestDetails(item);
-        return Object.values(item).some(value =>
-          isString(value) && this.translate.instant(RestRequestTypesTranslationsMap.get(value)).toLowerCase().includes(textSearch.toLowerCase())
-          || details?.toLowerCase().includes(textSearch.toLowerCase()));
-      });
+      data = searchFilter(data, textSearch, item => [
+        ...Object.values(item).filter(value => isString(value) && RestRequestTypesTranslationsMap.has(value))
+          .map(value => this.translate.instant(RestRequestTypesTranslationsMap.get(value))),
+        this.getRequestDetails(item)
+      ]);
     }
     this.dataSource.loadData(data);
   }

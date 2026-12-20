@@ -39,6 +39,7 @@ import { SharedModule } from '@shared/public-api';
 import { MatDialog } from '@angular/material/dialog';
 import { SnmpDeviceConfig, SnmpVersion, SnmpVersionTranslationsMap } from '../../../models/public-api';
 import { SnmpDeviceDialogComponent, SnmpDeviceDialogData } from '../snmp-device-dialog/snmp-device-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-snmp-devices-table',
@@ -196,10 +197,7 @@ export class SnmpDevicesTableComponent implements ControlValueAccessor, Validato
     if (!search) {
       this.filteredDevices = [...this.devices];
     } else {
-      this.filteredDevices = this.devices.filter(d =>
-        d.deviceName?.toLowerCase().includes(search) ||
-        d.ip?.toLowerCase().includes(search)
-      );
+      this.filteredDevices = searchFilter(this.devices, search, d => [d.deviceName, d.ip]);
     }
   }
 

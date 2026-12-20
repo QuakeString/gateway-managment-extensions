@@ -25,6 +25,7 @@ import { SelectionModel } from '@angular/cdk/collections';
 import { DeviceService } from '@core/public-api';
 import { TranslateService } from '@ngx-translate/core';
 import { AdsDataKey, AdsValueType } from '../../../models/public-api';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 /** One symbol as returned by the connector's `getSymbols` device RPC. */
 export interface AdsSymbolDefinition {
@@ -180,11 +181,7 @@ export class AdsTagBrowserDialogComponent {
     if (!search) {
       this.filteredSymbols = [...this.allSymbols];
     } else {
-      this.filteredSymbols = this.allSymbols.filter(s =>
-        s.name?.toLowerCase().includes(search) ||
-        s.type?.toLowerCase().includes(search) ||
-        s.comment?.toLowerCase().includes(search)
-      );
+      this.filteredSymbols = searchFilter(this.allSymbols, search, s => [s.name, s.type, s.comment]);
     }
     this.cd.markForCheck();
   }

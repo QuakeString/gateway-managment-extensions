@@ -45,6 +45,7 @@ import {
   S7TagImportDialogData,
   S7TagImportResult,
 } from '../s7-tag-import-dialog/s7-tag-import-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-s7-devices-table',
@@ -269,11 +270,7 @@ export class S7DevicesTableComponent implements ControlValueAccessor, Validator 
     if (!search) {
       this.filteredDevices = [...this.devices];
     } else {
-      this.filteredDevices = this.devices.filter(d =>
-        d.deviceName?.toLowerCase().includes(search) ||
-        d.host?.toLowerCase().includes(search) ||
-        d.model?.toLowerCase().includes(search)
-      );
+      this.filteredDevices = searchFilter(this.devices, search, d => [d.deviceName, d.host, d.model]);
     }
   }
 

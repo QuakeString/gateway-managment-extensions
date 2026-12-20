@@ -23,6 +23,7 @@ import { CommonModule } from '@angular/common';
 import { SharedModule } from '@shared/public-api';
 import { SelectionModel } from '@angular/cdk/collections';
 import { EthernetIPDataKey } from '../../../models/public-api';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 export interface PlcTagDefinition {
   tagName: string;
@@ -102,11 +103,7 @@ export class EthernetIPTagBrowserDialogComponent {
     if (!search) {
       this.filteredTags = [...this.allTags];
     } else {
-      this.filteredTags = this.allTags.filter(t =>
-        t.tagName.toLowerCase().includes(search) ||
-        t.dataType.toLowerCase().includes(search) ||
-        t.tagType.toLowerCase().includes(search)
-      );
+      this.filteredTags = searchFilter(this.allTags, search, t => [t.tagName, t.dataType, t.tagType]);
     }
     this.cd.markForCheck();
   }

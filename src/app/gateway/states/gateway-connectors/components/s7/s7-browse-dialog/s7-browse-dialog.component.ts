@@ -26,6 +26,7 @@ import { debounceTime } from 'rxjs/operators';
 import { MatTableDataSource } from '@angular/material/table';
 import { MatSort } from '@angular/material/sort';
 import { MatPaginator } from '@angular/material/paginator';
+import { searchFilter, searchMatches } from '../../../../../shared/models/fuzzy-search';
 
 export interface S7BrowseConnection {
   host: string;
@@ -161,16 +162,21 @@ export class S7BrowseDialogComponent implements AfterViewInit, OnDestroy {
     if (this.targetCategory === 'rpc') {
       this.displayedColumns = ['select', 'name', 'rpcMode', 'type', 'block'];
     }
-    this.dataSource.filterPredicate = (tag, text) => tag.name.toLowerCase().includes(text);
+    // Forgiving: words in any order, separators ignored, near misses ranked last
+    // (shared/models/fuzzy-search.ts, the same rules as SENTIENT's key search).
+    this.dataSource.filterPredicate = (tag, text) => searchMatches(text, tag.name);
     // Natural order, so member_2 comes before member_10.
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     this.dataSource.sortData = (tags, sort) => {
-      if (!sort.active || !sort.direction) {
-        return tags;
+      let sorted = tags;
+      if (sort.active && sort.direction) {
+        const key = (tag: S7BrowseTag) => sort.active === 'block' ? this.blockOf(tag) : tag[sort.active] ?? '';
+        const sign = sort.direction === 'asc' ? 1 : -1;
+        sorted = [...tags].sort((a, b) => sign * (collator.compare(key(a), key(b)) || collator.compare(a.name, b.name)));
       }
-      const key = (tag: S7BrowseTag) => sort.active === 'block' ? this.blockOf(tag) : tag[sort.active] ?? '';
-      const sign = sort.direction === 'asc' ? 1 : -1;
-      return [...tags].sort((a, b) => sign * (collator.compare(key(a), key(b)) || collator.compare(a.name, b.name)));
+      // While searching, the closer matches come first; the column order holds within each.
+      const query = this.dataSource.filter;
+      return query ? searchFilter(sorted, query, tag => [tag.name]) : sorted;
     };
     this.searchSub = this.textSearch.valueChanges.pipe(debounceTime(150)).subscribe(() => this.filter());
     this.browse();
@@ -224,7 +230,7 @@ export class S7BrowseDialogComponent implements AfterViewInit, OnDestroy {
   }
 
   filter(): void {
-    this.dataSource.filter = (this.textSearch.value || '').trim().toLowerCase();
+    this.dataSource.filter = (this.textSearch.value || '').trim();
     this.dataSource.paginator?.firstPage();
     this.refreshSelection();
   }

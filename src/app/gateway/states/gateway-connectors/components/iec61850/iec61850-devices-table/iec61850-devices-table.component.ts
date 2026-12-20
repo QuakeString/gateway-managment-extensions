@@ -42,6 +42,7 @@ import {
   IEC61850DeviceDialogComponent,
   IEC61850DeviceDialogData,
 } from '../iec61850-device-dialog/iec61850-device-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-iec61850-devices-table',
@@ -179,10 +180,7 @@ export class IEC61850DevicesTableComponent implements ControlValueAccessor, Vali
   private updateFilter(): void {
     if (this.searchText) {
       const search = this.searchText.toLowerCase();
-      this.filteredDevices = this.devices.filter(d =>
-        d.deviceName?.toLowerCase().includes(search) ||
-        d.host?.toLowerCase().includes(search)
-      );
+      this.filteredDevices = searchFilter(this.devices, search, d => [d.deviceName, d.host]);
     } else {
       this.filteredDevices = [...this.devices];
     }

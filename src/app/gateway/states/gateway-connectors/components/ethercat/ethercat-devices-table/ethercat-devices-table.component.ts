@@ -45,6 +45,7 @@ import {
   EtherCatTagImportDialogData,
   EtherCatTagImportResult,
 } from '../ethercat-tag-import-dialog/ethercat-tag-import-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-ethercat-devices-table',
@@ -269,10 +270,7 @@ export class EtherCatDevicesTableComponent implements ControlValueAccessor, Vali
     if (!search) {
       this.filteredDevices = [...this.devices];
     } else {
-      this.filteredDevices = this.devices.filter(d =>
-        d.deviceName?.toLowerCase().includes(search) ||
-        `${d.slave}`.includes(search)
-      );
+      this.filteredDevices = searchFilter(this.devices, search, d => [d.deviceName, d.slave]);
     }
   }
 

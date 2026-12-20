@@ -70,6 +70,7 @@ import {
 import { isDefinedAndNotNull, isUndefinedOrNull, DialogService } from '@core/public-api';
 import { CommonModule } from '@angular/common';
 import { TbTableDatasource, coerceBoolean, SharedModule } from '@shared/public-api';
+import { searchFilter } from '../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-mapping-table',
@@ -242,11 +243,7 @@ export class MappingTableComponent implements ControlValueAccessor, Validator, A
   private updateTableData(value: ConnectorMapping[], textSearch?: string): void {
     let tableValue = value.map(mappingValue => this.getMappingValue(mappingValue));
     if (textSearch) {
-      tableValue = tableValue.filter(mappingValue =>
-        Object.values(mappingValue).some(val =>
-          val.toString().toLowerCase().includes(textSearch.toLowerCase())
-        )
-      );
+      tableValue = searchFilter(tableValue, textSearch, mappingValue => Object.values(mappingValue).map(val => val?.toString()));
     }
     this.dataSource.loadData(tableValue);
   }

@@ -24,6 +24,7 @@ import { CommonModule } from '@angular/common';
 import { isDefinedAndNotNull } from '@core/public-api';
 import { TruncateWithTooltipDirective, EllipsisChipListDirective } from '../../../../../shared/directives/public-api';
 import { RestMappingDialogComponent } from '../mapping-dialog/rest-mapping-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-rest-mapping-table',
@@ -95,12 +96,8 @@ export class RestMappingTableComponent extends AbstractDevicesConfigTableCompone
 
   protected override updateTableData(data: RestMapping[], textSearch?: string): void {
     if (textSearch) {
-      data = data.filter(item =>
-        Object.values(item).some(value =>
-          value.toString().toLowerCase().includes(textSearch.toLowerCase())
-          || value.type?.toLowerCase().includes(textSearch.toLowerCase())
-        )
-      );
+      data = searchFilter(data, textSearch, item =>
+        Object.values(item).flatMap((value: any) => [value?.toString(), value?.type]));
     }
     this.dataSource.loadData(data);
   }

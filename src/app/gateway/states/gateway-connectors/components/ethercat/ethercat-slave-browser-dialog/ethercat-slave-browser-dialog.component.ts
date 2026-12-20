@@ -23,6 +23,7 @@ import { CommonModule } from '@angular/common';
 import { SharedModule } from '@shared/public-api';
 import { DeviceService } from '@core/public-api';
 import { TranslateService } from '@ngx-translate/core';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 /** One slave as returned by the connector's `ethercat_getSlaves` RPC. */
 export interface EtherCatSlaveDefinition {
@@ -119,10 +120,7 @@ export class EtherCatSlaveBrowserDialogComponent {
     if (!search) {
       this.filteredSlaves = [...this.allSlaves];
     } else {
-      this.filteredSlaves = this.allSlaves.filter(s =>
-        s.name?.toLowerCase().includes(search) ||
-        `${s.position}`.includes(search)
-      );
+      this.filteredSlaves = searchFilter(this.allSlaves, search, s => [s.name, s.position]);
     }
     this.cd.markForCheck();
   }

@@ -21,6 +21,7 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@shared/public-api';
 import { DeviceService } from '@core/public-api';
 import { SelectionModel } from '@angular/cdk/collections';
+import { searchMatches } from '../../../../../shared/models/fuzzy-search';
 
 /** One node as returned by the gateway's `opcua_browseNode` RPC. */
 interface BrowsedNode {
@@ -594,9 +595,7 @@ export class OpcUaNodeBrowserDialogComponent {
     const out: TreeNode[] = [];
     const push = (nodes: TreeNode[]) => {
       for (const n of nodes) {
-        const matches = !search
-          || n.raw.displayName.toLowerCase().includes(search)
-          || n.raw.nodeId.toLowerCase().includes(search);
+        const matches = !search || searchMatches(search, n.raw.displayName, n.raw.nodeId);
         if (matches) out.push(n);
         if (n.expanded && n.children.length) {
           push(n.children);

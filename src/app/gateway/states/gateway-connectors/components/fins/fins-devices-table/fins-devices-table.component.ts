@@ -45,6 +45,7 @@ import {
   FinsTagImportDialogData,
   FinsTagImportResult,
 } from '../fins-tag-import-dialog/fins-tag-import-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-fins-devices-table',
@@ -269,10 +270,7 @@ export class FinsDevicesTableComponent implements ControlValueAccessor, Validato
     if (!search) {
       this.filteredDevices = [...this.devices];
     } else {
-      this.filteredDevices = this.devices.filter(d =>
-        d.deviceName?.toLowerCase().includes(search) ||
-        d.host?.toLowerCase().includes(search)
-      );
+      this.filteredDevices = searchFilter(this.devices, search, d => [d.deviceName, d.host]);
     }
   }
 

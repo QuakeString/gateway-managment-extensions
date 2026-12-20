@@ -27,6 +27,7 @@ import {
   IEC61850DataKey, IEC61850FlatDataPoint, IEC61850ModelNode,
   IEC61850FC, IEC61850ValueType, IEC61850RpcConfig,
 } from '../../../models/public-api';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 export type IEC61850BrowserCategory = 'timeseries' | 'attributes' | 'attributeUpdates' | 'rpc';
 
@@ -183,13 +184,7 @@ export class IEC61850ModelBrowserDialogComponent {
     if (!search) {
       this.filteredPoints = [...this.allPoints];
     } else {
-      this.filteredPoints = this.allPoints.filter(p =>
-        p.reference.toLowerCase().includes(search) ||
-        p.fc.toLowerCase().includes(search) ||
-        p.ln.toLowerCase().includes(search) ||
-        p.do.toLowerCase().includes(search) ||
-        p.da.toLowerCase().includes(search)
-      );
+      this.filteredPoints = searchFilter(this.allPoints, search, p => [p.reference, p.fc, p.ln, p.do, p.da]);
     }
     // Clear selections that are no longer visible
     const visibleSet = new Set(this.filteredPoints);
