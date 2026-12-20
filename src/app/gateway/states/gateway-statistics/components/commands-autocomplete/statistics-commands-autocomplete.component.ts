@@ -27,6 +27,7 @@ import { SharedModule, TruncatePipe } from '@shared/public-api';
 import { GatewayConfigCommand } from '../../../../shared/models/public-api';
 import { takeUntilDestroyed, toObservable } from '@angular/core/rxjs-interop';
 import { isEqual } from '@core/public-api';
+import { searchFilter } from '../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-statistics-commands-autocomplete',
@@ -68,7 +69,7 @@ export class StatisticsCommandsAutocompleteComponent implements ControlValueAcce
             if (typeof prevValue !== 'string' || newValue?.attributeOnGateway === value) {
               this.selectStatisticsCommandControl.patchValue(newValue, { emitEvent: !isEqual(newValue, prevValue) });
             }
-            return commands.filter(command => command.attributeOnGateway.toLowerCase().includes(value?.toLowerCase() ?? ''))
+            return searchFilter(commands, typeof value === 'string' ? value : '', command => [command.attributeOnGateway]);
           }),
           shareReplay(1)
       );

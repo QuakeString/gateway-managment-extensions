@@ -41,6 +41,7 @@ import { SharedModule } from '@shared/public-api';
 import { MatDialog } from '@angular/material/dialog';
 import { Dnp3DeviceConfig } from '../../../models/public-api';
 import { Dnp3DeviceDialogComponent, Dnp3DeviceDialogData } from '../dnp3-device-dialog/dnp3-device-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-dnp3-devices-table',
@@ -203,10 +204,7 @@ export class Dnp3DevicesTableComponent implements ControlValueAccessor, Validato
   private updateFilter(): void {
     const search = (this.textSearch.value || '').trim().toLowerCase();
     this.filteredDevices = search
-      ? this.devices.filter(d =>
-          (d.deviceName || '').toLowerCase().includes(search)
-          || (d.channel || '').toLowerCase().includes(search)
-          || String(d.outstationAddress ?? '').includes(search))
+      ? searchFilter(this.devices, search, d => [d.deviceName, d.channel, d.outstationAddress])
       : [...this.devices];
   }
 

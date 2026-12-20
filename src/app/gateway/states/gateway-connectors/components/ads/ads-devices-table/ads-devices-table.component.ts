@@ -45,6 +45,7 @@ import {
   AdsTagImportDialogData,
   AdsTagImportResult,
 } from '../ads-tag-import-dialog/ads-tag-import-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-ads-devices-table',
@@ -269,11 +270,7 @@ export class AdsDevicesTableComponent implements ControlValueAccessor, Validator
     if (!search) {
       this.filteredDevices = [...this.devices];
     } else {
-      this.filteredDevices = this.devices.filter(d =>
-        d.deviceName?.toLowerCase().includes(search) ||
-        d.host?.toLowerCase().includes(search) ||
-        d.amsNetId?.toLowerCase().includes(search)
-      );
+      this.filteredDevices = searchFilter(this.devices, search, d => [d.deviceName, d.host, d.amsNetId]);
     }
   }
 

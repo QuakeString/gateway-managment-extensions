@@ -45,6 +45,7 @@ import {
   McTagImportDialogData,
   McTagImportResult,
 } from '../mcprotocol-tag-import-dialog/mcprotocol-tag-import-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-mcprotocol-devices-table',
@@ -269,10 +270,7 @@ export class McProtocolDevicesTableComponent implements ControlValueAccessor, Va
     if (!search) {
       this.filteredDevices = [...this.devices];
     } else {
-      this.filteredDevices = this.devices.filter(d =>
-        d.deviceName?.toLowerCase().includes(search) ||
-        d.host?.toLowerCase().includes(search)
-      );
+      this.filteredDevices = searchFilter(this.devices, search, d => [d.deviceName, d.host]);
     }
   }
 

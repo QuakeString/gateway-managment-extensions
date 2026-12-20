@@ -49,6 +49,7 @@ import {
 } from '@shared/public-api';
 import { DeviceDialogComponent } from '../device-dialog/device-dialog.component';
 import { DeviceConfigInfo, DevicesConfigMapping } from '../../../models/public-api';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-devices-config-table',
@@ -205,11 +206,7 @@ export class DevicesConfigTableComponent implements ControlValueAccessor, Valida
 
   private updateTableData(data: DevicesConfigMapping[], textSearch?: string): void {
     if (textSearch) {
-      data = data.filter(item =>
-        Object.values(item).some(value =>
-          value.toString().toLowerCase().includes(textSearch.toLowerCase())
-        )
-      );
+      data = searchFilter(data, textSearch, item => Object.values(item).map((value: any) => value?.toString()));
     }
     this.dataSource.loadData(data);
   }

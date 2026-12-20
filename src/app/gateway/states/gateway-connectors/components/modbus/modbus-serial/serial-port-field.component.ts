@@ -41,6 +41,7 @@ import {
   SerialPortsAnswer,
   SerialPortsProblem,
 } from './serial-port.models';
+import { searchMatches } from '../../../../../shared/models/fuzzy-search';
 
 interface PortRow {
   port: SerialPortInfo;
@@ -121,10 +122,7 @@ export class SerialPortFieldComponent {
           ? this.translate.instant('gateway.serial.in-use', { name: port.inUse.join(', ') })
           : '',
       }))
-      .filter(row => !query
-        || row.port.path.toLowerCase().includes(query)
-        || (row.port.byId ?? '').toLowerCase().includes(query)
-        || row.desc.toLowerCase().includes(query));
+      .filter(row => !query || searchMatches(query, row.port.path, row.port.byId, row.desc));
   });
 
   readonly noPorts = computed(() => !!this.answer() && !this.answer().ports.length);

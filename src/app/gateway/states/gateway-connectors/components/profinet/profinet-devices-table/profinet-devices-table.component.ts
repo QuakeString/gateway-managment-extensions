@@ -41,6 +41,7 @@ import { SharedModule } from '@shared/public-api';
 import { MatDialog } from '@angular/material/dialog';
 import { ProfinetDeviceConfig } from '../../../models/public-api';
 import { ProfinetDeviceDialogComponent, ProfinetDeviceDialogData } from '../profinet-device-dialog/profinet-device-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-profinet-devices-table',
@@ -195,10 +196,7 @@ export class ProfinetDevicesTableComponent implements ControlValueAccessor, Vali
   private updateFilter(): void {
     const search = (this.textSearch.value || '').trim().toLowerCase();
     this.filteredDevices = search
-      ? this.devices.filter(d =>
-          (d.deviceName || '').toLowerCase().includes(search)
-          || (d.nameOfStation || '').toLowerCase().includes(search)
-          || (d.ip || '').includes(search))
+      ? searchFilter(this.devices, search, d => [d.deviceName, d.nameOfStation, d.ip])
       : [...this.devices];
   }
 

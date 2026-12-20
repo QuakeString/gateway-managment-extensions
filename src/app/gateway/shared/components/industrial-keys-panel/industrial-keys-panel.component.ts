@@ -55,6 +55,7 @@ import { SpreadsheetKeysComponent } from '../spreadsheet-keys/spreadsheet-keys.c
 import { SpreadsheetColumnConfig } from '../spreadsheet-keys/spreadsheet-keys.models';
 import { IndustrialKeysSortFieldOption } from './industrial-keys-panel.models';
 import { KeysWriteHandler, WriteTarget } from '../add-to-write/add-to-write.models';
+import { searchFilter } from '../../models/fuzzy-search';
 
 @Component({
   selector: 'tb-industrial-keys-panel',
@@ -290,10 +291,7 @@ export class IndustrialKeysPanelComponent implements OnInit, OnChanges, OnDestro
 
     let next = items;
     if (search) {
-      next = items.filter(item => this.searchFields.some(f => {
-        const v = item.control.get(f)?.value;
-        return v != null && String(v).toLowerCase().includes(search);
-      }));
+      next = searchFilter(items, search, item => this.searchFields.map(f => item.control.get(f)?.value));
     }
 
     if (this.sortField) {

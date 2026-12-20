@@ -40,6 +40,7 @@ import { SharedModule } from '@shared/public-api';
 import { MatDialog } from '@angular/material/dialog';
 import { FocasDataKey, FocasDeviceConfig } from '../../../models/public-api';
 import { FocasDeviceDialogComponent, FocasDeviceDialogData } from '../focas-device-dialog/focas-device-dialog.component';
+import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 
 @Component({
   selector: 'tb-focas-devices-table',
@@ -231,10 +232,7 @@ export class FocasDevicesTableComponent implements ControlValueAccessor, Validat
     if (!search) {
       this.filteredDevices = [...this.devices];
     } else {
-      this.filteredDevices = this.devices.filter(d =>
-        d.deviceName?.toLowerCase().includes(search) ||
-        d.host?.toLowerCase().includes(search)
-      );
+      this.filteredDevices = searchFilter(this.devices, search, d => [d.deviceName, d.host]);
     }
   }
 

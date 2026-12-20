@@ -37,6 +37,7 @@ import { DialogService } from '@core/public-api';
 import { TbTableDatasource, } from '@shared/public-api';
 import { ChangeDetectorRef } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { searchFilter } from '../../../shared/models/fuzzy-search';
 
 @Directive()
 export abstract class AbstractDevicesConfigTableComponent<Entity> implements ControlValueAccessor, Validator, AfterViewInit {
@@ -111,11 +112,7 @@ export abstract class AbstractDevicesConfigTableComponent<Entity> implements Con
 
   protected updateTableData(data: Entity[], textSearch?: string): void {
     if (textSearch) {
-      data = data.filter(item =>
-        Object.values(item).some(value =>
-          value.toString().toLowerCase().includes(textSearch.toLowerCase())
-        )
-      );
+      data = searchFilter(data, textSearch, item => Object.values(item).map((value: any) => value?.toString()));
     }
     this.dataSource.loadData(data);
   }

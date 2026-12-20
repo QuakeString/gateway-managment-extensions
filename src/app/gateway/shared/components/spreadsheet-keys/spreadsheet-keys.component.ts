@@ -43,6 +43,7 @@ import * as XLSX from 'xlsx';
 import { SelectOption, SortDirection, SortFieldOption, SpreadsheetColumnConfig } from './spreadsheet-keys.models';
 import { WriteTarget } from '../add-to-write/add-to-write.models';
 import { computeFill } from './spreadsheet-fill';
+import { searchFilter } from '../../models/fuzzy-search';
 
 interface ActiveCell {
   control: FormGroup;
@@ -1488,14 +1489,9 @@ body.tb-dark ${hostSel} input[type="number"] {
       this.filteredControls = this.keysFormArray.controls
         .map((c, i) => ({ control: c as FormGroup, index: i }));
     } else {
-      this.filteredControls = this.keysFormArray.controls
-        .map((c, i) => ({ control: c as FormGroup, index: i }))
-        .filter(item => {
-          return this.searchFields.some(field => {
-            const val = (item.control.get(field)?.value ?? '').toString().toLowerCase();
-            return val.includes(search);
-          });
-        });
+      this.filteredControls = searchFilter(
+        this.keysFormArray.controls.map((c, i) => ({ control: c as FormGroup, index: i })),
+        search, item => this.searchFields.map(field => item.control.get(field)?.value));
     }
     if (this.sortField) {
       const dir = this.sortDirection === 'asc' ? 1 : -1;
