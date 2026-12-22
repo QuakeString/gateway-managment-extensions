@@ -19,3 +19,5 @@ export * from './opc-server-config/opc-server-config.component';
 export * from './opc-ua-tag-import-dialog/opc-ua-tag-import-dialog.component';
 export * from './opc-ua-node-browser-dialog/opc-ua-node-browser-dialog.component';
 export * from './opc-ua-scan-dialog/opc-ua-scan-dialog.component';
+export * from './opc-ua-method-calls-panel/opc-ua-method-calls-panel.component';
+export * from './opc-ua-method-calls-panel/opc-ua-method-calls-panel.models';

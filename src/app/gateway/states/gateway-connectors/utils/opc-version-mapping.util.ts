@@ -86,34 +86,25 @@ export class OpcVersionMappingUtil {
     }));
   }
 
+  /** Fills in what an older mapping of this layout may lack. Everything else
+   *  (calibration, report strategies, parts of packed values, scheduled
+   *  method calls, the node of an RPC entry) stays as it is. */
   static mapMappingToCurrentVersion(mapping: DeviceConnectorMapping[]): DeviceConnectorMapping[] {
     return mapping.map((mapping: DeviceConnectorMapping) => ({
-      deviceNodePattern: mapping.deviceNodePattern,
+      ...mapping,
       deviceNodeSource: this.getDeviceNodeSourceByValue(mapping.deviceNodePattern),
       deviceInfo: {
-        deviceNameExpression: mapping.deviceInfo.deviceNameExpression,
+        ...mapping.deviceInfo,
         deviceNameExpressionSource: this.getTypeSourceByValue(mapping?.deviceInfo?.deviceNameExpressionSource) ,
         deviceProfileExpression: (mapping?.deviceInfo?.deviceProfileExpression) ?? 'default',
         deviceProfileExpressionSource: this.getTypeSourceByValue((mapping?.deviceInfo?.deviceProfileExpressionSource) ?? 'default'),
       },
-      attributes: mapping.attributes?.map((attribute: Attribute) => ({
-        key: attribute.key,
-        type: attribute.type,
-        value: attribute?.value,
-      })) ?? [],
-      attributes_updates: mapping.attributes_updates?.map((attributeUpdate: AttributesUpdate) => ({
-        key: attributeUpdate.key,
-        type: attributeUpdate.type,
-        value: attributeUpdate.value,
-      })) ?? [],
-      timeseries: mapping.timeseries?.map((timeseries: Timeseries) => ({
-        key: timeseries.key,
-        type: timeseries.type,
-        value: timeseries.value,
-      })) ?? [],
-      rpc_methods: mapping.rpc_methods?.map((rpcMethod: LegacyRpcMethod) => ({
-        method: rpcMethod.method,
-        arguments: rpcMethod.arguments.map(arg => ({
+      attributes: mapping.attributes ?? [],
+      attributes_updates: mapping.attributes_updates ?? [],
+      timeseries: mapping.timeseries ?? [],
+      rpc_methods: mapping.rpc_methods?.map((rpcMethod: RpcMethod) => ({
+        ...rpcMethod,
+        arguments: (rpcMethod.arguments ?? []).map((arg: any) => arg !== null && typeof arg === 'object' ? arg : ({
           value: arg,
           type: this.getArgumentType(arg),
         } as ValueType))

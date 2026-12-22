@@ -69,6 +69,8 @@ export interface DeviceConnectorMapping {
   timeseries?: Timeseries[];
   rpc_methods?: RpcMethod[];
   attributes_updates?: AttributesUpdate[];
+  /** Methods the gateway calls on a schedule (OpcUaMethodCall). */
+  method_calls?: any[];
 }
 
 export interface LegacyDeviceConnectorMapping {

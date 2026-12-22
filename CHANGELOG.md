@@ -12,7 +12,28 @@ Sentient Gateway new enough to support them (named in the entry).
 
 ## [Unreleased]
 
+### Added
+- OPC UA time series and attributes: **Part of a packed value**. One node that
+  holds several values in a list of bytes, such as an IO-Link sensor's process
+  data, can feed a key for each of them: data type, byte offset, byte order,
+  one bit as true or false, or a length for texts. The full-screen sheet has
+  the same fields as columns; dragging a row down moves on to the next bytes
+  or the next bit. Needs the Sentient Gateway release after 4.18.5.
+- OPC UA mapping: **Scheduled method calls**. The gateway calls a method of the
+  server every so often and stores its outputs as time series or attributes,
+  for values a device only gives through a method (a SICK SIG300 reads the
+  parameters of its IO-Link sensors that way). Methods can be picked from the
+  server; an answer can be made to count only when one of its outputs has a
+  given value. Needs the Sentient Gateway release after 4.18.5.
+
 ### Fixed
+- Key editors of every connector: in a browser window under about 690 px high
+  the Cancel and Apply buttons were below the screen. On a phone the key name
+  was covered by the other columns, and the mapping window was wider than the
+  screen when it had many keys.
+- OPC UA connectors last saved for an older gateway version: opening them
+  dropped the keys' calibration and report strategy and the node of RPC
+  methods.
 - OPC UA **Discover** in full screen: the list ran under the buttons and its
   last rows could not be reached. The same happened in a low browser window.
   The list now ends above the buttons and scrolls on its own.

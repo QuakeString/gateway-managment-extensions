@@ -1,0 +1,75 @@
+<!--
+  Copyright © 2016-2025 The SENTIENT Authors
+  Licensed under the Apache License, Version 2.0
+-->
+<div class="tb-form-panel stroked" [formGroup]="form">
+  <mat-expansion-panel class="tb-settings" [expanded]="used">
+    <mat-expansion-panel-header class="flex-wrap">
+      <mat-panel-title>
+        <div tb-hint-tooltip-icon="{{ 'gateway.packed.hint' | translate }}">{{ 'gateway.packed.title' | translate }}</div>
+      </mat-panel-title>
+    </mat-expansion-panel-header>
+    <ng-template matExpansionPanelContent>
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width">{{ 'gateway.packed.data-type' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <mat-select formControlName="dataType">
+            <mat-option value="">{{ 'gateway.packed.whole-value' | translate }}</mat-option>
+            @for (type of dataTypes; track type.value) {
+              <mat-option [value]="type.value">
+                {{ type.label }}{{ type.bytes ? ' (' + ((type.bytes === 1 ? 'gateway.packed.one-byte' : 'gateway.packed.bytes') | translate: { n: type.bytes }) + ')' : '' }}
+              </mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      @if (used) {
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.packed.byte-offset-hint' | translate }}">{{ 'gateway.packed.byte-offset' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput type="number" min="0" step="1" formControlName="byteOffset" placeholder="0"/>
+            @if (form.controls.byteOffset.invalid) {
+              <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                        [matTooltip]="'gateway.packed.number-error' | translate">warning</mat-icon>
+            }
+          </mat-form-field>
+        </div>
+      }
+      @if (hasByteOrder) {
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width">{{ 'gateway.packed.byte-order' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <mat-select formControlName="byteOrder">
+              <mat-option value="big">{{ 'gateway.packed.big-endian' | translate }}</mat-option>
+              <mat-option value="little">{{ 'gateway.packed.little-endian' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+      }
+      @if (isInteger) {
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.packed.bit-hint' | translate }}">{{ 'gateway.packed.bit' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput type="number" min="0" step="1" formControlName="bit" [placeholder]="'gateway.packed.bit-placeholder' | translate"/>
+            @if (form.controls.bit.errors?.bit; as error) {
+              <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                        [matTooltip]="'gateway.packed.bit-error' | translate: { max: error.max }">warning</mat-icon>
+            }
+          </mat-form-field>
+        </div>
+      }
+      @if (hasLength) {
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.packed.length-hint' | translate }}">{{ 'gateway.packed.length' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput type="number" min="0" step="1" formControlName="length" [placeholder]="'gateway.packed.length-placeholder' | translate"/>
+            @if (form.controls.length.invalid) {
+              <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                        [matTooltip]="'gateway.packed.number-error' | translate">warning</mat-icon>
+            }
+          </mat-form-field>
+        </div>
+      }
+    </ng-template>
+  </mat-expansion-panel>
+</div>

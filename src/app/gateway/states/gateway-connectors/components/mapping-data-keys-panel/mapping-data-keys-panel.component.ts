@@ -62,9 +62,11 @@ import {
   CalibrationConfig,
   IndustrialKeysPanelComponent,
   KeysWriteHandler,
+  PackedValueBlockComponent,
   IndustrialKeysSortFieldOption,
   ReportStrategyComponent,
   calibrationColumns,
+  packedValueColumns,
   reportStrategyColumns,
 } from '../../../../shared/components/public-api';
 import { generateSecret } from '@core/public-api';
@@ -93,6 +95,7 @@ import { generateSecret } from '@core/public-api';
     ConnectorMappingHelpLinkPipe,
     IndustrialKeysPanelComponent,
     CalibrationBlockComponent,
+    PackedValueBlockComponent,
   ],
 })
 export class MappingDataKeysPanelComponent extends PageComponent implements OnInit, OnDestroy {
@@ -229,9 +232,10 @@ export class MappingDataKeysPanelComponent extends PageComponent implements OnIn
       const group = ctrl as UntypedFormGroup;
       const raw = group.getRawValue();
       const { reportStrategy, _id,
-              calibration, ...rest } = raw;
+              calibration, extract, ...rest } = raw;
       const result: any = { ...rest };
       if (reportStrategy) result.reportStrategy = reportStrategy;
+      if (extract) result.extract = extract;
       if (this.calibrationEnabled && calibration) Object.assign(result, calibration);
       return result;
     });
@@ -295,6 +299,7 @@ export class MappingDataKeysPanelComponent extends PageComponent implements OnIn
     // REST share this panel but don't need calibration. Report
     // strategy visible for any attribute / timeseries row.
     if (this.calibrationEnabled) {
+      cols.push(...packedValueColumns());
       cols.push(...calibrationColumns((row) => this.canCalibrate(row)));
     }
     if (this.withReportStrategy
@@ -354,6 +359,7 @@ export class MappingDataKeysPanelComponent extends PageComponent implements OnIn
       type: [keyData?.type ?? (this.rawData ? 'raw' : this.valueTypeKeys[0])],
       value: [keyData?.value ?? '', [Validators.required, Validators.pattern(noLeadTrailSpacesRegex)]],
       reportStrategy: [{ value: keyData?.reportStrategy ?? null, disabled: this.isReportStrategyDisabled() }],
+      extract: [keyData?.extract ?? null],
       calibration: [calibration],
     });
   }

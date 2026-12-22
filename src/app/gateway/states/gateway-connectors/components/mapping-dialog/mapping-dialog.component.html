@@ -778,6 +778,37 @@
               </button>
             </div>
           </div>
+          <div class="tb-form-row space-between tb-flex">
+            <div class="fixed-title-width" translate>gateway.method-calls.title</div>
+            <div class="tb-flex ellipsis-chips-container st-wide-chips">
+              <mat-chip-listbox [tbEllipsisChipList]="opcMethodCalls" [tbEllipsisChipShare]="0.45" class="tb-flex">
+                <mat-chip *ngFor="let attribute of (opcMethodCalls | slice: 0 : 50)">
+                  {{ attribute }}
+                </mat-chip>
+                <mat-chip class="mat-mdc-chip ellipsis-chip">
+                  <label class="ellipsis-text"></label>
+                </mat-chip>
+              </mat-chip-listbox>
+              <button type="button"
+                      mat-icon-button
+                      color="primary"
+                      matTooltip="Browse server"
+                      matTooltipPosition="above"
+                      [disabled]="!data.gatewayDeviceId || !data.connectorName"
+                      (click)="browseMethodCalls()">
+                <mat-icon>wifi_find</mat-icon>
+              </button>
+              <button type="button"
+                      mat-icon-button
+                      color="primary"
+                      matTooltip="{{ 'action.edit' | translate }}"
+                      matTooltipPosition="above"
+                      #methodCallsButton
+                      (click)="manageMethodCalls($event, methodCallsButton)">
+                <tb-icon matButtonIcon>edit</tb-icon>
+              </button>
+            </div>
+          </div>
         </ng-template>
       </ng-container>
     </div>

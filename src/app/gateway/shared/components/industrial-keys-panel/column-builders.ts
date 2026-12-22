@@ -41,6 +41,16 @@ import {
 } from '../../../states/gateway-connectors/models/public-api';
 import { SpreadsheetColumnConfig, SelectOption } from '../spreadsheet-keys/spreadsheet-keys.models';
 import { CalibrationConfig, CalibrationMode } from '../calibration-block/calibration-block.models';
+import {
+  PACKED_DATA_TYPES,
+  PACKED_MAX,
+  packedConfig,
+  packedDataType,
+  packedFields,
+  packedMaxBit,
+  PackedValueConfig,
+} from '../packed-value-block/packed-value-block.models';
+import { packedBitFill, packedOffsetFill } from '../spreadsheet-keys/spreadsheet-fill';
 
 /** Derive the current calibration mode from the persisted shape.
  *  Precedence matches the backend `_apply_calibration` ordering so
@@ -216,6 +226,62 @@ export function reportStrategyColumns(): SpreadsheetColumnConfig[] {
         if (!rs) return true;
         return rs.type === ReportStrategyType.OnChange || rs.type === ReportStrategyType.OnReceived;
       },
+    },
+  ];
+}
+
+/** The "Part of a packed value" columns: they read and write the row's
+ *  `extract` control, the same block the list view's section edits. */
+export function packedValueColumns(): SpreadsheetColumnConfig[] {
+  const fields = (row: UntypedFormGroup) => packedFields(row.get('extract')?.value);
+  const set = (row: UntypedFormGroup, patch: PackedValueConfig) => {
+    row.get('extract')?.setValue(packedConfig({ ...fields(row), ...patch }));
+    row.markAsDirty();
+  };
+  const type = (row: UntypedFormGroup) => packedDataType(fields(row).dataType);
+  const whole = (v: any, max: number): number | null => {
+    const n = v === null || v === undefined || v === '' ? NaN : Math.trunc(Number(v));
+    return isNaN(n) ? null : Math.min(Math.max(n, 0), max);
+  };
+  return [
+    {
+      key: '_partType', label: 'gateway.packed.column-type', type: 'select', width: 'minmax(120px, 0.8fr)', translateLabels: true,
+      options: [
+        { value: '', label: 'gateway.packed.whole-value' },
+        ...PACKED_DATA_TYPES.map(t => ({ value: t.value, label: t.label })),
+      ],
+      getValue: row => fields(row).dataType,
+      setValue: (row, v) => set(row, { dataType: v }),
+    },
+    {
+      key: '_partOffset', label: 'gateway.packed.byte-offset', type: 'number', width: 'minmax(90px, 0.6fr)', placeholder: '0',
+      fill: packedOffsetFill(packedMaxBit),
+      getValue: row => type(row) ? fields(row).byteOffset : null,
+      setValue: (row, v) => set(row, { byteOffset: whole(v, PACKED_MAX) }),
+      cellDisabled: row => !type(row),
+    },
+    {
+      key: '_partOrder', label: 'gateway.packed.byte-order', type: 'select', width: 'minmax(110px, 0.7fr)', translateLabels: true,
+      options: [
+        { value: 'big', label: 'gateway.packed.big-endian' },
+        { value: 'little', label: 'gateway.packed.little-endian' },
+      ],
+      getValue: row => fields(row).byteOrder,
+      setValue: (row, v) => set(row, { byteOrder: v }),
+      cellDisabled: row => !(type(row)?.bytes > 1),
+    },
+    {
+      key: '_partBit', label: 'gateway.packed.bit', type: 'number', width: 'minmax(70px, 0.5fr)',
+      fill: packedBitFill(packedMaxBit),
+      getValue: row => fields(row).bit,
+      setValue: (row, v) => set(row, { bit: whole(v, packedMaxBit(fields(row).dataType) ?? 0) }),
+      cellDisabled: row => !type(row)?.integer,
+    },
+    {
+      key: '_partLength', label: 'gateway.packed.length', type: 'number', width: 'minmax(80px, 0.5fr)',
+      getValue: row => fields(row).length,
+      setValue: (row, v) => set(row, { length: whole(v, PACKED_MAX) }),
+      cellDisabled: row => !type(row) || !!type(row).bytes,
     },
   ];
 }
