@@ -21,6 +21,22 @@ import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { SharedModule } from '@shared/public-api';
 import { DeviceService } from '@core/public-api';
 import { Subscription } from 'rxjs';
+import {
+  allValuesSelected,
+  BrowsedNode,
+  canExpand,
+  expandToValues,
+  hasUnread,
+  OpcUaTreeNode,
+  OpcUaTreeRow,
+  PickedDevice,
+  pickedDevices,
+  setSelected,
+  toggleValues,
+  toTreeNodes,
+  treeRows,
+  valuesBelow,
+} from './opc-ua-node-tree';
 
 /** One EndpointDescription returned by opcua_discoverEndpoints. Multiple
  *  endpoints can share an applicationUri — they're the same server with
@@ -32,30 +48,6 @@ interface Endpoint {
   securityLevel: number;
   userTokenTypes?: string[];
   applicationUri?: string;
-}
-
-/** Lazy-loaded key row under a device (Variable node inside an Object). */
-interface TagNode {
-  nodeId: string;
-  browseName: string;
-  displayName: string;
-  nodeClass: string;
-  hasChildren: boolean;
-  dataType?: string;
-  selected?: boolean;
-}
-
-/** Top-level Object on a server — candidate for a device mapping.
- *  `tags` lazy-loads when the operator expands the row in the right panel. */
-interface DeviceObject {
-  nodeId: string;
-  displayName: string;
-  selected?: boolean;
-  expanded?: boolean;
-  loading?: boolean;
-  loaded?: boolean;
-  loadError?: string;
-  tags?: TagNode[];
 }
 
 /** One server in the left-panel list. May come from a URL probe (user
@@ -70,7 +62,7 @@ interface ScanServer {
   securityMode: string;
   discoveryUrls: string[];
   endpoints: Endpoint[];
-  objects: DeviceObject[];
+  objects: OpcUaTreeNode[];
   origin: 'probe' | 'scan';
   selectedEndpointIndex: number;
   warnings?: string[];
@@ -92,14 +84,10 @@ export interface OpcUaScanDialogResult {
   endpointUrl: string;
   securityPolicy: string;
   /** Object nodes the operator ticked in the right panel. Each entry
-   *  carries the tags (Variable children) they ticked inside that
+   *  carries the tags (Variables at any depth) they ticked below that
    *  device — empty array if the operator only wanted the device
    *  container with no prefilled timeseries. */
-  devices: Array<{
-    nodeId: string;
-    displayName: string;
-    tags: Array<{ key: string; value: string; type: string }>;
-  }>;
+  devices: PickedDevice[];
 }
 
 @Component({
@@ -135,9 +123,28 @@ export class OpcUaScanDialogComponent implements OnDestroy {
 
   existingSet: Set<string>;
 
+  /** Filters the tree by name or NodeId, at any depth. */
+  nodeSearch = new FormControl('');
+  /** The lines of the selected server's tree on screen, and how many there
+   *  are: a large folder is drawn a piece at a time. */
+  rows: OpcUaTreeRow[] = [];
+  rowCount = 0;
+  private static readonly ROWS_STEP = 300;
+  private rowCap = OpcUaScanDialogComponent.ROWS_STEP;
+  /** Searching, but some folders have not been read yet. */
+  searchIncomplete = false;
+  private picked: PickedDevice[] = [];
+
+  readonly canExpand = canExpand;
+  readonly valuesBelow = valuesBelow;
+  readonly allValuesSelected = allValuesSelected;
+
+  private searchSub: Subscription;
+
   /** Held references so Cancel can abort an in-flight RPC. */
   private probeSub?: Subscription;
   private scanSub?: Subscription;
+  private browseSubs = new Set<Subscription>();
 
   fullscreen = false;
 
@@ -162,6 +169,11 @@ export class OpcUaScanDialogComponent implements OnDestroy {
   ) {
     this.existingSet = new Set((data.existingDeviceNodes || []).filter(Boolean));
     this.urlInput.setValue(data.initialUrl || '');
+    this.searchSub = this.nodeSearch.valueChanges.subscribe(() => {
+      this.rowCap = OpcUaScanDialogComponent.ROWS_STEP;
+      this.loadForSearch();
+      this.updateTree();
+    });
     if (data.initialUrl) {
       // Convenience: if the operator had a URL in the Server tab, probe
       // it right away. They can still cancel and/or tap Scan network.
@@ -172,6 +184,8 @@ export class OpcUaScanDialogComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.probeSub?.unsubscribe();
     this.scanSub?.unsubscribe();
+    this.searchSub.unsubscribe();
+    this.browseSubs.forEach(sub => sub.unsubscribe());
   }
 
   /** Fired by the in-dialog Discover button. Uses whatever is currently
@@ -342,40 +356,25 @@ export class OpcUaScanDialogComponent implements OnDestroy {
           securityMode: s.securityMode || (endpoints[0]?.securityMode ?? ''),
           discoveryUrls: s.discoveryUrls || [],
           endpoints,
-          objects: (s.objects || []).map((o: any) => ({
-            nodeId: o.nodeId,
-            displayName: o.displayName,
-            selected: false,
-            expanded: false,
-            loaded: false,
-          })),
+          objects: toTreeNodes(s.objects || []),
           origin,
           selectedEndpointIndex: 0,
         });
       }
     }
+    this.updateTree();
   }
 
-  private mergeObjects(existing: DeviceObject[], incoming: any[]): DeviceObject[] {
-    if (!incoming?.length) return existing;
-    const byId = new Map<string, DeviceObject>(existing.map(o => [o.nodeId, o]));
-    for (const o of incoming) {
-      if (!byId.has(o.nodeId)) {
-        byId.set(o.nodeId, {
-          nodeId: o.nodeId,
-          displayName: o.displayName,
-          selected: false,
-          expanded: false,
-          loaded: false,
-        });
-      }
-    }
-    return Array.from(byId.values());
+  private mergeObjects(existing: OpcUaTreeNode[], incoming: BrowsedNode[]): OpcUaTreeNode[] {
+    const known = new Set(existing.map(o => o.nodeId));
+    return [...existing, ...toTreeNodes(incoming.filter(o => !known.has(o.nodeId)))];
   }
 
   selectServer(server: ScanServer): void {
     this.selectedServerId = server.id;
-    this.cd.markForCheck();
+    this.rowCap = OpcUaScanDialogComponent.ROWS_STEP;
+    this.loadForSearch();
+    this.updateTree();
   }
 
   // ---------------------------------------------------------------------
@@ -393,109 +392,120 @@ export class OpcUaScanDialogComponent implements OnDestroy {
     this.cd.markForCheck();
   }
 
-  toggleDeviceSelect(obj: DeviceObject): void {
-    if (this.isExisting(obj)) return;
-    obj.selected = !obj.selected;
+  /** What is drawn and counted follows from the tree: call after every
+   *  change to it. */
+  private updateTree(): void {
+    const objects = this.selectedServer?.objects ?? [];
+    const search = this.nodeSearch.value || '';
+    const rows = treeRows(objects, search);
+    this.rowCount = rows.length;
+    this.rows = rows.slice(0, this.rowCap);
+    this.searchIncomplete = !!search.trim() && hasUnread(objects);
+    this.picked = pickedDevices(objects);
     this.cd.markForCheck();
   }
 
-  /** Expand a device row and lazy-load its Variable children (keys/tags)
-   *  from the server via opcua_browseUrl. Safe to call repeatedly — only
-   *  the first expand triggers the RPC. */
-  toggleDeviceExpand(obj: DeviceObject): void {
-    const srv = this.selectedServer;
-    if (!srv) return;
-    if (obj.expanded) {
-      obj.expanded = false;
-      this.cd.markForCheck();
-      return;
-    }
-    obj.expanded = true;
-    if (obj.loaded || obj.loading) {
-      this.cd.markForCheck();
-      return;
-    }
-    obj.loading = true;
-    obj.loadError = undefined;
-    this.cd.markForCheck();
+  showMoreRows(): void {
+    this.rowCap += OpcUaScanDialogComponent.ROWS_STEP;
+    this.updateTree();
+  }
 
-    this.deviceService.sendTwoWayRpcCommand(this.data.gatewayDeviceId, {
+  toggleSelect(node: OpcUaTreeNode): void {
+    if (this.isExisting(node)) return;
+    setSelected(node, !node.selected);
+    this.updateTree();
+  }
+
+  toggleAllValues(node: OpcUaTreeNode): void {
+    toggleValues(node);
+    this.updateTree();
+  }
+
+  /** Opens or closes a folder. The first time, the gateway reads everything
+   *  below it, however deep; what does not fit one answer is read when that
+   *  folder is opened. A gateway older than 4.18.5 answers one level at a
+   *  time, which works the same way, a click per level. */
+  toggleExpand(node: OpcUaTreeNode): void {
+    if (node.expanded) {
+      node.expanded = false;
+    } else {
+      node.expanded = true;
+      if (!node.children) {
+        this.load(node);
+      }
+    }
+    this.updateTree();
+  }
+
+  /** The next children of a folder that has more than fit one answer. */
+  loadMore(node: OpcUaTreeNode): void {
+    this.load(node);
+    this.updateTree();
+  }
+
+  private load(node: OpcUaTreeNode, done?: () => void): void {
+    const srv = this.selectedServer;
+    if (!srv || node.loading) return;
+    node.loading = true;
+    node.loadError = undefined;
+    const finish = (error?: string) => {
+      node.loading = false;
+      node.loadError = error;
+      this.updateTree();
+      done?.();
+    };
+    this.browseSubs.add(this.deviceService.sendTwoWayRpcCommand(this.data.gatewayDeviceId, {
       method: 'opcua_browseUrl',
-      params: { url: srv.endpointUrl || srv.discoveryUrls[0], nodeId: obj.nodeId },
-      timeout: 15000,
+      params: {
+        url: srv.endpointUrl || srv.discoveryUrls[0],
+        nodeId: node.nodeId,
+        recursive: true,
+        offset: node.fetched,
+      },
+      timeout: 20000,
     }).subscribe({
       next: (res: any) => {
-        obj.loading = false;
-        obj.loaded = true;
         const body = res?.result ?? res ?? {};
-        if (body?.success === false || body?.error) {
-          obj.loadError = this.translateBackendError(body);
-          this.cd.markForCheck();
+        if (body.success === false || body.error) {
+          finish(this.translateBackendError(body));
           return;
         }
-        obj.tags = (body.children || [])
-          .filter((c: any) => c.nodeClass === 'Variable')
-          .map((c: any) => ({
-            nodeId: c.nodeId,
-            browseName: c.browseName,
-            displayName: c.displayName,
-            nodeClass: c.nodeClass,
-            hasChildren: c.hasChildren,
-            dataType: c.dataType,
-            selected: false,
-          }));
-        this.cd.markForCheck();
+        const children: BrowsedNode[] = body.children || [];
+        const first = !node.children;
+        node.children = [...(node.children ?? []), ...toTreeNodes(children, node)];
+        node.fetched += children.length;
+        node.total = children.length ? (body.total ?? node.fetched) : node.fetched;
+        if (first) {
+          expandToValues(node);
+        }
+        finish();
       },
-      error: () => {
-        obj.loading = false;
-        obj.loaded = true;
-        obj.loadError = 'Connector is disabled or not responding.';
-        this.cd.markForCheck();
-      },
-    });
+      error: () => finish('Connector is disabled or not responding.'),
+    }));
   }
 
-  toggleTagSelect(tag: TagNode, obj?: DeviceObject): void {
-    tag.selected = !tag.selected;
-    // Picking a key under a device implies the device itself is part
-    // of the selection — Apply() only walks devices where `selected`
-    // is true. Auto-tick the parent device so the user doesn't have
-    // to check both boxes. Unchecking a key leaves the device as-is
-    // (operator may still want the device without preselected keys).
-    if (obj && tag.selected) {
-      obj.selected = true;
+  /** A search looks everywhere, so it reads the folders under Objects that
+   *  have not been opened yet, one after the other. */
+  private loadForSearch(): void {
+    if (!(this.nodeSearch.value || '').trim()) return;
+    const objects = this.selectedServer?.objects ?? [];
+    if (objects.some(o => o.loading)) return;
+    const next = objects.find(o => !o.children && !o.loadError);
+    if (next) {
+      this.load(next, () => this.loadForSearch());
     }
-    this.cd.markForCheck();
   }
 
-  toggleAllTags(obj: DeviceObject): void {
-    if (!obj.tags?.length) return;
-    const target = !obj.tags.every(t => t.selected);
-    obj.tags.forEach(t => { t.selected = target; });
-    if (target) {
-      obj.selected = true;
-    }
-    this.cd.markForCheck();
-  }
-
-  allTagsSelected(obj: DeviceObject): boolean {
-    return !!obj.tags?.length && obj.tags.every(t => t.selected);
-  }
-
-  isExisting(obj: DeviceObject): boolean {
-    return this.existingSet.has(obj.nodeId);
+  isExisting(node: OpcUaTreeNode): boolean {
+    return !node.isVariable && this.existingSet.has(node.nodeId);
   }
 
   selectedDeviceCount(): number {
-    const srv = this.selectedServer;
-    if (!srv) return 0;
-    return srv.objects.filter(o => o.selected && !this.isExisting(o)).length;
+    return this.picked.length;
   }
 
   selectedTagCount(): number {
-    const srv = this.selectedServer;
-    if (!srv) return 0;
-    return srv.objects.reduce((acc, o) => acc + ((o.tags || []).filter(t => t.selected).length), 0);
+    return this.picked.reduce((count, device) => count + device.tags.length, 0);
   }
 
   // ---------------------------------------------------------------------
@@ -507,24 +517,10 @@ export class OpcUaScanDialogComponent implements OnDestroy {
     if (!srv || !srv.endpointUrl) return;
     const policy = (srv.securityPolicyUri || '').split('#').pop() || '';
 
-    const devices = srv.objects
-      .filter(o => o.selected && !this.isExisting(o))
-      .map(o => ({
-        nodeId: o.nodeId,
-        displayName: o.displayName,
-        tags: (o.tags || [])
-          .filter(t => t.selected)
-          .map(t => ({
-            key: t.displayName || t.browseName,
-            value: t.nodeId,
-            type: this.mapSourceType(t.dataType),
-          })),
-      }));
-
     this.dialogRef.close({
       endpointUrl: srv.endpointUrl,
       securityPolicy: policy,
-      devices,
+      devices: this.picked,
     });
   }
 
@@ -541,27 +537,15 @@ export class OpcUaScanDialogComponent implements OnDestroy {
     this.warnings = [];
     this.selectedServerId = null;
     this.globalError = null;
-    this.cd.markForCheck();
+    this.updateTree();
   }
 
   trackServer(_: number, s: ScanServer): string {
     return s.id;
   }
 
-  trackObject(_: number, o: DeviceObject): string {
-    return o.nodeId;
-  }
-
-  trackTag(_: number, t: TagNode): string {
-    return t.nodeId;
-  }
-
-  /** For OPC-UA tags the keys-panel Source mat-select binds to the
-   *  `type` field using OPCUaSourceType values ('path' | 'identifier' |
-   *  'constant'). We return fully-qualified NodeIds from the browse
-   *  (e.g. `ns=2;s=Sensor_0001`) so `'identifier'` is the right source. */
-  private mapSourceType(_dt?: string): string {
-    return 'identifier';
+  trackRow(_: number, row: OpcUaTreeRow): string {
+    return row.id;
   }
 
   shortPolicy(uri: string): string {

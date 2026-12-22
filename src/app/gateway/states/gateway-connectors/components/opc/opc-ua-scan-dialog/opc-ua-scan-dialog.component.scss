@@ -89,6 +89,14 @@
   text-overflow: ellipsis;
 }
 
+.scan-dialog .dialog-content.mat-mdc-dialog-content {
+  /* The panels take the height that is left and scroll on their own; with
+     Material's own max-height here their last rows were cut off. */
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
+}
+
 .dialog-content {
   padding: 10px 14px;
   overflow: hidden;
@@ -110,6 +118,7 @@
 
 /* --------------------------- action bar ------------------------------- */
 .action-bar {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -177,6 +186,7 @@
    collapse. Row is tall enough (52px) to host mat-icon-button's default
    40px hover/focus circle without clipping. */
 .status-row {
+  flex-shrink: 0;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -233,6 +243,9 @@
 .split {
   display: grid;
   grid-template-columns: minmax(240px, 300px) 1fr;
+  grid-template-rows: minmax(0, 1fr);
+  flex: 0 1 auto;
+  min-height: 0;
   gap: 10px;
   /* Explicit max-height on the scrollable area — the two panels inside
      cap themselves to this height and scroll internally, so expanding
@@ -243,6 +256,8 @@
 
 .left-panel,
 .right-panel {
+  /* `max-height` counts the border, or the panel is taller than its track. */
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -520,32 +535,52 @@
 
 .selected-counts { font-size: 11px; opacity: 0.7; }
 
-.device-row-wrap {
-  border-bottom: 1px solid rgba(127, 127, 127, 0.08);
+/* One line of the address space. `--depth` indents it; the step is smaller
+   on a phone, where a deep tree would push the names off the row. */
+.scan-dialog {
+  --tree-indent: 20px;
 }
 
-.device-row {
+.node-row,
+.tree-note {
+  padding: 0 12px 0 calc(8px + var(--depth, 0) * var(--tree-indent));
+}
+
+.node-row {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 4px 12px;
+  gap: 6px;
+  min-height: 34px;
+  box-sizing: border-box;
+  border-bottom: 1px solid rgba(127, 127, 127, 0.08);
+  cursor: pointer;
 
-  &:hover { background: rgba(0, 0, 0, 0.03); }
+  &:hover { background: rgba(127, 127, 127, 0.08); }
   &.disabled { opacity: 0.55; }
+
+  mat-checkbox { flex-shrink: 0; margin: -4px 0; }
 }
 
-.device-row-selected { background: rgba(38, 166, 154, 0.08); }
+.node-row-selected { background: rgba(38, 166, 154, 0.08); }
 
-.chevron-btn {
+.chevron-btn,
+.chevron-space {
   width: 24px;
   height: 24px;
   min-width: 24px;
-  line-height: 24px;
+  flex-shrink: 0;
+}
+
+.scan-dialog .chevron-btn.mat-mdc-icon-button {
+  --mat-icon-button-state-layer-size: 24px;
+  width: 24px;
+  height: 24px;
   padding: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  mat-icon { font-size: 18px; width: 18px; height: 18px; }
+
+  mat-icon { font-size: 18px; width: 18px; height: 18px; line-height: 18px; }
 }
 
 .node-class-icon {
@@ -553,21 +588,40 @@
   width: 16px;
   height: 16px;
   opacity: 0.65;
+  flex-shrink: 0;
 }
 
-.device-name,
-.tag-name { font-size: 13px; }
+.node-name {
+  font-size: 13px;
+  min-width: 48px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
-.device-nodeid,
-.tag-nodeid {
+.node-row .dtype-badge {
+  flex-shrink: 0;
+  line-height: 18px;
+}
+
+.node-id {
   opacity: 0.7;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 220px;
+  flex-shrink: 0;
 }
 
-.existing-point { opacity: 0.5; }
+.scan-dialog .select-values.mat-mdc-button {
+  height: 26px;
+  min-width: 0;
+  padding: 0 8px;
+  font-size: 12px;
+  flex-shrink: 0;
+  color: var(--tb-primary, #26a69a);
+}
+
 .existing-icon {
   font-size: 16px;
   width: 16px;
@@ -576,79 +630,76 @@
   margin-left: 4px;
 }
 
-/* tags section inside expanded device — collapsed by default with a
-   max-height transition so expanding / collapsing animates the dialog's
-   height smoothly through the chain (tags-list → devices-section →
-   right-panel → dialog). 320px covers the header + 260px viewport. */
-.tags-list {
-  max-height: 0;
-  padding: 0 6px 0 52px;
-  overflow: hidden;
-  background: rgba(0, 0, 0, 0.02);
-  transition: max-height 300ms ease, padding 300ms ease;
-}
-
-.tags-list--open {
-  max-height: 320px;
-  padding: 4px 6px 6px 52px;
-}
-
-.tag-header {
-  padding: 4px 6px;
-  font-size: 11px;
-  opacity: 0.75;
-  border-bottom: 1px dashed rgba(127, 127, 127, 0.2);
-  margin-bottom: 4px;
-}
-
-/* Plain-scroll tag list. Native `overflow-y: auto` with a capped
-   height — browser renders all rows but only paints what's visible.
-   On OnPush components, this is fast enough for a few thousand rows. */
-.tags-viewport {
-  display: flex;
-  flex-direction: column;
-  max-height: 260px;
-  width: 100%;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-
-.tag-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 6px;
-  height: 32px;          /* matches [itemSize]="32" in HTML */
-  min-height: 32px;      /* stops flex shrink inside the cdk wrapper */
-  width: 100%;
-  border-radius: 4px;
-  cursor: pointer;
-  box-sizing: border-box;
-  flex-shrink: 0;
-
-  &:hover { background: rgba(0, 0, 0, 0.04); }
-}
-
-.tag-empty {
-  padding: 8px 6px;
-  font-size: 12px;
-  opacity: 0.65;
-}
-
-.tag-error {
+/* What is said below an open folder: empty, failed, or more to load. */
+.tree-note {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 6px;
-  color: var(--mdc-theme-error, #f44336);
+  min-height: 34px;
   font-size: 12px;
 
+  /* In line with the names: past the chevron, the checkbox and the icon. */
+  padding-left: calc(8px + 30px + var(--depth, 0) * var(--tree-indent));
+  color: rgba(127, 127, 127, 1);
+}
+
+.tree-note--root { padding-left: 12px; }
+
+.tree-error {
+  color: var(--mdc-theme-error, #f44336);
+
   mat-icon {
-    color: var(--mdc-theme-error, #f44336);
     font-size: 16px;
     width: 16px;
     height: 16px;
+    flex-shrink: 0;
   }
+}
+
+.node-search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  margin: 8px 12px;
+  padding: 0 4px 0 10px;
+  box-sizing: border-box;
+  border: 1px solid rgba(127, 127, 127, 0.35);
+  border-radius: 16px;
+  flex-shrink: 0;
+
+  &:focus-within { border-color: var(--tb-primary, #26a69a); }
+
+  > mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    opacity: 0.6;
+    flex-shrink: 0;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 13px;
+  }
+}
+
+.scan-dialog .node-search-clear.mat-mdc-icon-button {
+  --mat-icon-button-state-layer-size: 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+
+  mat-icon { font-size: 16px; width: 16px; height: 16px; line-height: 16px; }
 }
 
 /* ---------------------- tablet / sm breakpoint (600–959) ----------------
@@ -687,12 +738,7 @@
     padding: 6px 10px;
   }
 
-  .tags-viewport {
-    max-height: 220px;
-  }
-
-  .device-nodeid { max-width: 160px; }
-  .tag-nodeid { max-width: 140px; }
+  .node-id { max-width: 140px; }
 }
 
 /* ---------------------- mobile / xs breakpoint (<600) -------------------
@@ -745,10 +791,14 @@
 
   /* Hide the mono NodeId column on narrow screens — not enough width
      for it plus the name + type badge. */
-  .device-nodeid,
-  .tag-nodeid {
+  .node-id {
     display: none;
   }
+
+  .scan-dialog { --tree-indent: 12px; }
+
+  /* A long Apply label takes a row of its own, still on the right. */
+  .actions-bar { justify-content: flex-end; }
 
   /* Meta grid stacks label/value so long URIs wrap cleanly. */
   .meta-grid {
@@ -758,10 +808,5 @@
   .meta-label {
     font-weight: 500;
     margin-top: 6px;
-  }
-
-  /* Tags list caps lower to leave room for the devices above it. */
-  .tags-viewport {
-    max-height: 180px;
   }
 }

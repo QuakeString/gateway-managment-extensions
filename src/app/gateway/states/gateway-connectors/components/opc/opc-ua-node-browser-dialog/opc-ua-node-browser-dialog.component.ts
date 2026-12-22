@@ -484,10 +484,10 @@ export class OpcUaNodeBrowserDialogComponent {
       const leaves: BrowsedNode[] = [];
       if (variables.length) {
         for (const v of variables) {
-          leaves.push(...await this.valueNodes(v.raw, 0));
+          leaves.push(...await this.valueNodes(v.raw));
         }
       } else {
-        leaves.push(...await this.variablesUnder(device.raw, 0));
+        leaves.push(...await this.variablesUnder(device.raw));
       }
       out.push({
         nodeId: device.raw.nodeId,
@@ -509,19 +509,20 @@ export class OpcUaNodeBrowserDialogComponent {
     return node.parent ?? node;
   }
 
-  private static readonly COLLECT_MAX_DEPTH = 8;
   private static readonly COLLECT_MAX_TAGS = 2000;
 
-  /** Every Variable beneath an Object, through sub-folders. */
-  private async variablesUnder(node: BrowsedNode, depth: number): Promise<BrowsedNode[]> {
-    if (depth > OpcUaNodeBrowserDialogComponent.COLLECT_MAX_DEPTH || !node.hasChildren) return [];
+  /** Every Variable beneath an Object, through sub-folders at any depth.
+   *  Address spaces may link back up, so no folder is read twice. */
+  private async variablesUnder(node: BrowsedNode, visited = new Set<string>()): Promise<BrowsedNode[]> {
+    if (!node.hasChildren || visited.has(node.nodeId)) return [];
+    visited.add(node.nodeId);
     const out: BrowsedNode[] = [];
     for (const child of await this.loadChildren(node.nodeId)) {
       if (out.length >= OpcUaNodeBrowserDialogComponent.COLLECT_MAX_TAGS) break;
       if (child.nodeClass === 'Variable') {
-        out.push(...await this.valueNodes(child, depth + 1));
+        out.push(...await this.valueNodes(child, visited));
       } else if (child.nodeClass === 'Object') {
-        out.push(...await this.variablesUnder(child, depth + 1));
+        out.push(...await this.variablesUnder(child, visited));
       }
     }
     return out.slice(0, OpcUaNodeBrowserDialogComponent.COLLECT_MAX_TAGS);
@@ -531,14 +532,15 @@ export class OpcUaNodeBrowserDialogComponent {
    *  array exposed element by element (`Arr[1]`, `Arr[2]` …, read one
    *  value each), otherwise the Variable itself. Other children of a
    *  Variable are properties (EURange …), not values. */
-  private async valueNodes(node: BrowsedNode, depth: number): Promise<BrowsedNode[]> {
-    if (!node.hasChildren || depth > OpcUaNodeBrowserDialogComponent.COLLECT_MAX_DEPTH) return [node];
+  private async valueNodes(node: BrowsedNode, visited = new Set<string>()): Promise<BrowsedNode[]> {
+    if (!node.hasChildren || visited.has(node.nodeId)) return [node];
+    visited.add(node.nodeId);
     const elements = (await this.loadChildren(node.nodeId))
       .filter(c => c.nodeClass === 'Variable' && /\]$/.test(c.displayName || c.browseName || ''));
     if (!elements.length) return [node];
     const out: BrowsedNode[] = [];
     for (const e of elements) {
-      out.push(...await this.valueNodes(e, depth + 1));
+      out.push(...await this.valueNodes(e, visited));
     }
     return out;
   }
