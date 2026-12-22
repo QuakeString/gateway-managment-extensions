@@ -13,6 +13,9 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Fixed
+- OPC UA **Discover** in full screen: the list ran under the buttons and its
+  last rows could not be reached. The same happened in a low browser window.
+  The list now ends above the buttons and scrolls on its own.
 - OPC UA **Discover** showed only the values directly under a top-level
   folder and said "No Variable nodes under this Object" for everything
   deeper, such as the sensor values of a SICK SIG300 IO-Link master. The

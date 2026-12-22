@@ -70,9 +70,8 @@
     min-height: 0;
     max-height: none;
   }
-  .split {
-    flex: 1 1 auto;
-    min-height: 0;
+  .dialog-content.mat-mdc-dialog-content > .split {
+    flex: 1 1 0;
     max-height: none;
   }
   .left-panel,
@@ -95,7 +94,18 @@
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
+
+  /* SENTIENT keeps the children of a dialog's content from shrinking. The
+     panels have to: their rows then scroll inside them instead of running
+     under the buttons. */
+  > .split {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
 }
+
+.scan-dialog > mat-toolbar,
+.scan-dialog > .actions-bar { flex-shrink: 0; }
 
 .dialog-content {
   padding: 10px 14px;
@@ -793,6 +803,13 @@
      for it plus the name + type badge. */
   .node-id {
     display: none;
+  }
+
+  /* The full-screen button is there on a phone too: the detail pane takes
+     what the server list leaves. */
+  .scan-dialog--fullscreen {
+    .split { grid-template-rows: auto minmax(0, 1fr); }
+    .left-panel { max-height: 28vh; }
   }
 
   .scan-dialog { --tree-indent: 12px; }
