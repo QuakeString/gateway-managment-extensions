@@ -189,77 +189,80 @@
               <span>No Object nodes found under /Objects (or anonymous browse was rejected).</span>
             </div>
 
-            <div class="device-row-wrap" *ngFor="let obj of srv.objects; trackBy: trackObject">
-              <div class="device-row"
-                   [class.device-row-selected]="obj.selected"
-                   [class.disabled]="isExisting(obj)">
-                <mat-checkbox [checked]="obj.selected"
-                              [disabled]="isExisting(obj)"
-                              (click)="$event.stopPropagation()"
-                              (change)="toggleDeviceSelect(obj)">
-                </mat-checkbox>
-                <button mat-icon-button
+            <div *ngIf="srv.objects.length > 0" class="node-search">
+              <mat-icon>search</mat-icon>
+              <input type="text" [formControl]="nodeSearch" placeholder="Search by name or NodeId">
+              <button *ngIf="nodeSearch.value" mat-icon-button type="button" class="node-search-clear"
+                      matTooltip="Clear" (click)="nodeSearch.setValue('')">
+                <mat-icon>close</mat-icon>
+              </button>
+            </div>
+
+            <div *ngIf="nodeSearch.value?.trim() && rowCount === 0" class="tree-note tree-note--root">
+              {{ searchIncomplete ? 'Nothing found yet. Folders that are not loaded are still missing.' : 'Nothing found.' }}
+            </div>
+
+            <ng-container *ngFor="let row of rows; trackBy: trackRow" [ngSwitch]="row.kind">
+              <div *ngSwitchCase="'node'"
+                   class="node-row"
+                   [class.node-row-selected]="row.node.selected"
+                   [class.disabled]="isExisting(row.node)"
+                   [style.--depth]="row.depth"
+                   (click)="row.node.isVariable ? toggleSelect(row.node) : toggleExpand(row.node)">
+                <button *ngIf="canExpand(row.node); else noChevron"
+                        mat-icon-button
+                        type="button"
                         class="chevron-btn"
-                        [disabled]="isExisting(obj)"
-                        (click)="$event.stopPropagation(); toggleDeviceExpand(obj)">
+                        [attr.aria-label]="row.node.expanded ? 'Collapse' : 'Expand'"
+                        (click)="$event.stopPropagation(); toggleExpand(row.node)">
                   <!-- Loading uses a CSS-rotated icon instead of
                        mat-progress-spinner — at these small sizes the
                        material spinner renders as an asymmetric arc. -->
-                  <mat-icon *ngIf="!obj.loading">{{ obj.expanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
-                  <mat-icon *ngIf="obj.loading" class="spin-icon">sync</mat-icon>
+                  <mat-icon *ngIf="!row.node.loading">{{ row.node.expanded ? 'expand_more' : 'chevron_right' }}</mat-icon>
+                  <mat-icon *ngIf="row.node.loading" class="spin-icon">sync</mat-icon>
                 </button>
-                <mat-icon class="node-class-icon">folder</mat-icon>
-                <span class="device-name" [class.existing-point]="isExisting(obj)">{{ obj.displayName }}</span>
-                <mat-icon *ngIf="isExisting(obj)" class="existing-icon" matTooltip="Already mapped">check_circle</mat-icon>
+                <ng-template #noChevron><span class="chevron-space"></span></ng-template>
+                <mat-checkbox [checked]="row.node.selected"
+                              [disabled]="isExisting(row.node)"
+                              (click)="$event.stopPropagation()"
+                              (change)="toggleSelect(row.node)">
+                </mat-checkbox>
+                <mat-icon class="node-class-icon">{{ row.node.isVariable ? 'data_usage' : 'folder' }}</mat-icon>
+                <span class="node-name" [title]="row.node.name">{{ row.node.name }}</span>
+                <mat-icon *ngIf="isExisting(row.node)" class="existing-icon" matTooltip="Already mapped">check_circle</mat-icon>
+                <span *ngIf="row.node.dataType" class="dtype-badge">{{ row.node.dataType }}</span>
                 <span class="flex-1"></span>
-                <span class="mono device-nodeid">{{ obj.nodeId }}</span>
+                <ng-container *ngIf="!row.node.isVariable && (row.node.selected || row.depth === 0) && valuesBelow(row.node).length as count">
+                  <button mat-button type="button" class="select-values"
+                          (click)="$event.stopPropagation(); toggleAllValues(row.node)">
+                    {{ allValuesSelected(row.node) ? 'Clear keys' : 'Select all (' + count + ')' }}
+                  </button>
+                </ng-container>
+                <span class="mono node-id" [title]="row.node.nodeId">{{ row.node.nodeId }}</span>
               </div>
 
-              <!-- Always rendered so expand/collapse animates smoothly —
-                   the `--open` class toggles max-height + padding, which
-                   cascades up through the right-panel into the dialog
-                   height without a sudden jump. -->
-              <div class="tags-list" [class.tags-list--open]="obj.expanded">
-                <div *ngIf="obj.loadError" class="tag-error">
-                  <mat-icon>error_outline</mat-icon>
-                  <span>{{ obj.loadError }}</span>
-                </div>
-
-                <div *ngIf="obj.loaded && !obj.loadError && (!obj.tags || obj.tags.length === 0)"
-                     class="tag-empty">
-                  No Variable nodes under this Object.
-                </div>
-
-                <div *ngIf="obj.tags && obj.tags.length > 0" class="tag-header">
-                  <mat-checkbox [checked]="allTagsSelected(obj)"
-                                (change)="toggleAllTags(obj)">
-                    Select all ({{ obj.tags.length }})
-                  </mat-checkbox>
-                </div>
-
-                <!-- Plain scroll — virtual scroll kept fighting CDK's
-                     prebuilt CSS + the expand animation's measurement
-                     timing. The dialog itself was never slow; post-
-                     Apply slowness was a different bug (batched push
-                     fixed it). Rendering 2000 mat-checkbox rows is fine
-                     with OnPush CD — the browser only paints what the
-                     scroll viewport shows. -->
-                <div *ngIf="obj.tags && obj.tags.length > 0" class="tags-viewport">
-                  <div class="tag-row"
-                       *ngFor="let tag of obj.tags; trackBy: trackTag"
-                       (click)="toggleTagSelect(tag, obj)">
-                    <mat-checkbox [checked]="tag.selected"
-                                  (click)="$event.stopPropagation()"
-                                  (change)="toggleTagSelect(tag, obj)">
-                    </mat-checkbox>
-                    <mat-icon class="node-class-icon">data_usage</mat-icon>
-                    <span class="tag-name">{{ tag.displayName }}</span>
-                    <span *ngIf="tag.dataType" class="dtype-badge">{{ tag.dataType }}</span>
-                    <span class="flex-1"></span>
-                    <span class="mono tag-nodeid">{{ tag.nodeId }}</span>
-                  </div>
-                </div>
+              <div *ngSwitchCase="'error'" class="tree-note tree-error" [style.--depth]="row.depth">
+                <mat-icon>error_outline</mat-icon>
+                <span>{{ row.node.loadError }}</span>
               </div>
+
+              <div *ngSwitchCase="'empty'" class="tree-note" [style.--depth]="row.depth">
+                No values in this folder.
+              </div>
+
+              <div *ngSwitchCase="'more'" class="tree-note" [style.--depth]="row.depth">
+                <button mat-button color="primary" type="button"
+                        [disabled]="row.node.loading"
+                        (click)="loadMore(row.node)">
+                  Load more ({{ row.node.fetched }} of {{ row.node.total }})
+                </button>
+              </div>
+            </ng-container>
+
+            <div *ngIf="rowCount > rows.length" class="tree-note tree-note--root">
+              <button mat-button color="primary" type="button" (click)="showMoreRows()">
+                Show more ({{ rows.length }} of {{ rowCount }})
+              </button>
             </div>
           </div>
         </ng-container>

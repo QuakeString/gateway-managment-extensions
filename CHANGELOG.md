@@ -12,6 +12,19 @@ Sentient Gateway new enough to support them (named in the entry).
 
 ## [Unreleased]
 
+### Fixed
+- OPC UA **Discover** showed only the values directly under a top-level
+  folder and said "No Variable nodes under this Object" for everything
+  deeper, such as the sensor values of a SICK SIG300 IO-Link master. The
+  window now shows the server as a tree at any depth: opening a folder reads
+  everything below it (gateway 4.18.5 or newer; with an older gateway one
+  level per click) and opens the folders that hold values. Nothing is left
+  out silently: large folders have "Load more". A search box finds nodes by
+  name or NodeId. Any folder can be ticked as the device; values with the
+  same name get their folder in front of the key.
+- OPC UA **Browse**, adding devices: values more than eight folders down were
+  left out.
+
 ### Changed
 - Connector types S7 and ADS are named SIEMENS S7 and BECKHOFF ADS, like
   OMRON FINS and FANUC FOCAS.
