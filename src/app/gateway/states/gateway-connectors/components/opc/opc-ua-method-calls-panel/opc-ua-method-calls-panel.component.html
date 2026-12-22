@@ -1,0 +1,233 @@
+<!--
+  Copyright © 2016-2025 The SENTIENT Authors
+  Licensed under the Apache License, Version 2.0
+-->
+<tb-industrial-keys-panel
+  [keysFormArray]="callsFormArray"
+  title="gateway.method-calls.title"
+  addKeyLabel="gateway.method-calls.add"
+  deleteKeyTitle="gateway.method-calls.delete"
+  emptyText="gateway.method-calls.empty"
+  searchPlaceholder="gateway.method-calls.search"
+  [searchFields]="searchFields"
+  [sortFields]="sortFields"
+  [fullscreenAsList]="true"
+  [rowHeaderTpl]="rowHeaderTpl"
+  [rowBodyTpl]="rowBodyTpl"
+  [applyDisabled]="callsFormArray.invalid || !callsFormArray.dirty"
+  (addKeyRequested)="addCall()"
+  (deleteKeyRequested)="deleteCall($event)"
+  (applyRequested)="apply()"
+  (cancelRequested)="cancel()">
+</tb-industrial-keys-panel>
+
+<ng-template #rowHeaderTpl let-row>
+  <div class="tb-flex">
+    <div class="title-container tb-flex"><span class="st-wide-only">{{ 'gateway.method' | translate }}:</span>
+      <span class="key-label" tbTruncateWithTooltip>{{ label(row) }}</span>
+      <tb-copy-button class="st-key-copy st-wide-only" [copyText]="label(row)" icon="content_copy" miniButton
+                      tooltipText="{{ 'action.copy' | translate }}" tooltipPosition="above"/>
+    </div>
+    <div class="title-container">{{ 'gateway.method-calls.every' | translate }}:
+      <span class="key-label">{{ every(row) || ('gateway.method-calls.poll-period' | translate) }}</span>
+    </div>
+    <div class="title-container">{{ 'gateway.keys' | translate }}:
+      <span class="key-label">{{ list(row, 'keys').length }}</span>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #rowBodyTpl let-row>
+  <div class="tb-form-panel no-border no-padding st-method-call" [formGroup]="row">
+    <div class="tb-form-panel stroked">
+      <div class="tb-form-panel-title">{{ 'gateway.method' | translate }}</div>
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width tb-required">{{ 'gateway.method-calls.method-name' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <input matInput formControlName="method" spellcheck="false"/>
+        </mat-form-field>
+      </div>
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.method-calls.object-hint' | translate }}">{{ 'gateway.method-calls.object' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <input matInput formControlName="object" spellcheck="false" [placeholder]="'gateway.method-calls.object-placeholder' | translate"/>
+        </mat-form-field>
+      </div>
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.method-calls.call-every-hint' | translate }}">{{ 'gateway.method-calls.call-every' | translate }}</div>
+        <div class="st-inline-fields">
+          <mat-form-field class="st-number" appearance="outline" subscriptSizing="dynamic">
+            <input matInput type="number" min="0" formControlName="every" [placeholder]="'gateway.method-calls.auto' | translate"/>
+            @if (row.get('every').invalid) {
+              <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                        [matTooltip]="'gateway.method-calls.period-error' | translate">warning</mat-icon>
+            }
+          </mat-form-field>
+          <mat-form-field class="st-unit" appearance="outline" subscriptSizing="dynamic">
+            <mat-select formControlName="unit">
+              @for (unit of units; track unit.ms) {
+                <mat-option [value]="unit.ms">{{ unit.label | translate }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </div>
+      </div>
+      @for (condition of list(row, 'accept').controls; track condition) {
+        <div class="tb-form-row column-xs" [formGroup]="condition">
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.method-calls.accept-hint' | translate }}">{{ 'gateway.method-calls.accept' | translate }}</div>
+          <div class="st-inline-fields">
+            <span>{{ 'gateway.method-calls.output' | translate }}</span>
+            <mat-form-field class="st-number" appearance="outline" subscriptSizing="dynamic">
+              <input matInput type="number" min="0" step="1" formControlName="output"/>
+            </mat-form-field>
+            <span>{{ 'gateway.method-calls.is' | translate }}</span>
+            <mat-form-field class="st-number" appearance="outline" subscriptSizing="dynamic">
+              <input matInput formControlName="value"/>
+            </mat-form-field>
+          </div>
+        </div>
+      }
+    </div>
+
+    <div class="tb-form-panel stroked">
+      <div class="tb-form-panel-title">{{ 'gateway.arguments' | translate }}</div>
+      @if (list(row, 'arguments').length) {
+        <div class="st-table st-arguments">
+          <div class="st-head">{{ 'gateway.type' | translate }}</div>
+          <div class="st-head">{{ 'gateway.value' | translate }}</div>
+          <div></div>
+          @for (argument of list(row, 'arguments').controls; track argument) {
+            <ng-container [formGroup]="argument">
+              <mat-form-field class="tb-inline-field" appearance="outline" subscriptSizing="dynamic">
+                <mat-select formControlName="type" (selectionChange)="argumentTypeChanged(argument)">
+                  @for (type of argumentTypes; track type) {
+                    <mat-option [value]="type">{{ argumentTypesMap.get(type).name | translate }}</mat-option>
+                  }
+                  @if (!argumentTypes.includes(argument.get('type').value)) {
+                    <mat-option [value]="argument.get('type').value">{{ argument.get('type').value }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field class="tb-inline-field" appearance="outline" subscriptSizing="dynamic">
+                @if (argument.get('type').value === 'boolean') {
+                  <mat-select formControlName="value">
+                    <mat-option [value]="true">true</mat-option>
+                    <mat-option [value]="false">false</mat-option>
+                  </mat-select>
+                } @else {
+                  <input matInput formControlName="value" spellcheck="false" [placeholder]="'gateway.set' | translate"/>
+                }
+                @if (argument.get('value').errors?.argument; as error) {
+                  <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                            [matTooltip]="error | translate">warning</mat-icon>
+                }
+              </mat-form-field>
+              <button type="button" mat-icon-button class="st-row-button" (click)="remove(row, 'arguments', $index)"
+                      [matTooltip]="'gateway.delete-argument' | translate" matTooltipPosition="above">
+                <mat-icon>delete</mat-icon>
+              </button>
+            </ng-container>
+          }
+        </div>
+      }
+      <button type="button" mat-stroked-button color="primary" class="st-add" (click)="addArgument(row)">
+        {{ 'gateway.method-calls.add-argument' | translate }}
+      </button>
+    </div>
+
+    <div class="tb-form-panel stroked">
+      <div class="tb-form-panel-title">{{ 'gateway.keys' | translate }}</div>
+      @if (list(row, 'keys').length) {
+        <div class="st-table st-keys">
+          <div class="st-head">{{ 'gateway.key' | translate }}</div>
+          <div class="st-head" tb-hint-tooltip-icon="{{ 'gateway.method-calls.output-hint' | translate }}">{{ 'gateway.method-calls.output' | translate }}</div>
+          <div class="st-head">{{ 'gateway.packed.data-type' | translate }}</div>
+          <div class="st-head">{{ 'gateway.packed.byte-offset' | translate }}</div>
+          <div class="st-head"></div>
+          @for (key of list(row, 'keys').controls; track key) {
+            <ng-container [formGroup]="key">
+              <mat-form-field class="tb-inline-field st-key-name" appearance="outline" subscriptSizing="dynamic">
+                <input matInput formControlName="key" spellcheck="false" [placeholder]="'gateway.key' | translate"/>
+              </mat-form-field>
+              <mat-form-field class="tb-inline-field" appearance="outline" subscriptSizing="dynamic">
+                <input matInput type="number" min="0" step="1" formControlName="output"
+                       [attr.aria-label]="'gateway.method-calls.output' | translate"/>
+              </mat-form-field>
+              <mat-form-field class="tb-inline-field" appearance="outline" subscriptSizing="dynamic">
+                <mat-select formControlName="dataType" panelWidth="">
+                  <mat-option value="">{{ 'gateway.packed.whole-value' | translate }}</mat-option>
+                  @for (type of dataTypes; track type.value) {
+                    <mat-option [value]="type.value">{{ type.label }}</mat-option>
+                  }
+                </mat-select>
+              </mat-form-field>
+              <mat-form-field class="tb-inline-field" appearance="outline" subscriptSizing="dynamic">
+                <input matInput type="number" min="0" step="1" formControlName="byteOffset"
+                       [attr.aria-label]="'gateway.packed.byte-offset' | translate"/>
+              </mat-form-field>
+              <div class="st-row-buttons">
+                <button type="button" mat-icon-button class="st-row-button" [class.st-active]="isKeyOpen(key) || hasMore(key)"
+                        (click)="toggleKey(key)" [attr.aria-expanded]="isKeyOpen(key)"
+                        [matTooltip]="'gateway.method-calls.key-settings' | translate" matTooltipPosition="above">
+                  <mat-icon>settings</mat-icon>
+                </button>
+                <button type="button" mat-icon-button class="st-row-button" (click)="remove(row, 'keys', $index)"
+                        [matTooltip]="'gateway.delete-key' | translate" matTooltipPosition="above">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+              @if (isKeyOpen(key)) {
+                <div class="tb-form-panel stroked st-key-settings">
+                  <div class="tb-form-row column-xs">
+                    <div class="fixed-title-width">{{ 'gateway.method-calls.save-as' | translate }}</div>
+                    <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                      <mat-select formControlName="kind">
+                        <mat-option value="timeseries">{{ 'gateway.timeseries' | translate }}</mat-option>
+                        <mat-option value="attributes">{{ 'gateway.attributes' | translate }}</mat-option>
+                      </mat-select>
+                    </mat-form-field>
+                  </div>
+                  @if (packed(key).order) {
+                    <div class="tb-form-row column-xs">
+                      <div class="fixed-title-width">{{ 'gateway.packed.byte-order' | translate }}</div>
+                      <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                        <mat-select formControlName="byteOrder">
+                          <mat-option value="big">{{ 'gateway.packed.big-endian' | translate }}</mat-option>
+                          <mat-option value="little">{{ 'gateway.packed.little-endian' | translate }}</mat-option>
+                        </mat-select>
+                      </mat-form-field>
+                    </div>
+                  }
+                  @if (packed(key).bit) {
+                    <div class="tb-form-row column-xs">
+                      <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.packed.bit-hint' | translate }}">{{ 'gateway.packed.bit' | translate }}</div>
+                      <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                        <input matInput type="number" min="0" step="1" formControlName="bit" [placeholder]="'gateway.packed.bit-placeholder' | translate"/>
+                        @if (key.get('bit').errors?.bit; as error) {
+                          <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                                    [matTooltip]="'gateway.packed.bit-error' | translate: { max: error.max }">warning</mat-icon>
+                        }
+                      </mat-form-field>
+                    </div>
+                  }
+                  @if (packed(key).length) {
+                    <div class="tb-form-row column-xs">
+                      <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.packed.length-hint' | translate }}">{{ 'gateway.packed.length' | translate }}</div>
+                      <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                        <input matInput type="number" min="0" step="1" formControlName="length" [placeholder]="'gateway.packed.length-placeholder' | translate"/>
+                      </mat-form-field>
+                    </div>
+                  }
+                  <tb-calibration-block formControlName="calibration"/>
+                </div>
+              }
+            </ng-container>
+          }
+        </div>
+      }
+      <button type="button" mat-stroked-button color="primary" class="st-add" (click)="addKey(row)">
+        {{ 'gateway.add-key' | translate }}
+      </button>
+    </div>
+  </div>
+</ng-template>

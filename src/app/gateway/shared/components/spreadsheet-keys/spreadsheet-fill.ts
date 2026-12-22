@@ -307,15 +307,43 @@ export function ethernetIpTagFill(isSLC: () => boolean): SpreadsheetFillFn {
 
 /** ns=2;s=Line1.Temp2 → ns=2;s=Line1.Temp3, ns=3;i=1001 → ns=3;i=1002. Only
  *  the identifier counts, never the namespace; a path or a JSON expression
- *  counts its last number; a constant is copied. */
+ *  counts its last number; a constant and a packed node are copied. */
 export const mappingValueFill: SpreadsheetFillFn = ({ value, row, dir }) => {
   if (String(row.type ?? '').toLowerCase() === 'constant' || typeof value !== 'string') return undefined;
+  // The next key reads the next bytes of the same packed node.
+  if (row._partType) return undefined;
   const cut = value.search(/;\s*[sigb]=/i);
   if (cut < 0) return fillLastNumber(value, dir);
   const split = value.indexOf('=', cut) + 1;
   const next = fillLastNumber(value.slice(split), dir);
   return next === undefined ? undefined : value.slice(0, split) + next;
 };
+
+/** Byte offset of a packed value: on by the data type's width (texts: their
+ *  length). A whole row that reads one flag keeps its byte until bit 7 (or the
+ *  type's last bit), then takes the next one. */
+export function packedOffsetFill(maxBit: (type: any) => number | undefined): SpreadsheetFillFn {
+  return ({ value, row, dir, mode }) => {
+    const last = maxBit(row._partType);
+    const bit = row._partBit;
+    if (mode === 'row' && last !== undefined && bit !== null && bit !== undefined && bit !== '') {
+      const rolls = dir > 0 ? Number(bit) >= last : Number(bit) <= 0;
+      return rolls ? fillNumber(value, dir * (last + 1) / 8) : value;
+    }
+    const step = last !== undefined ? (last + 1) / 8
+      : { float: 4, double: 8 }[String(row._partType ?? '').toLowerCase()] ?? Number(row._partLength) ?? 0;
+    return step ? fillNumber(value, dir * step) : undefined;
+  };
+}
+
+/** 0 … the type's last bit, then 0 again. */
+export function packedBitFill(maxBit: (type: any) => number | undefined): SpreadsheetFillFn {
+  return ({ value, row, dir }) => {
+    const bits = (maxBit(row._partType) ?? -1) + 1;
+    if (!bits || value === null || value === undefined || value === '') return undefined;
+    return ((Number(value) || 0) + dir + bits) % bits;
+  };
+}
 
 // ---- SNMP ---------------------------------------------------------------------------------
 

@@ -97,6 +97,13 @@ export class IndustrialKeysPanelComponent implements OnInit, OnChanges, OnDestro
    *  nested arguments). */
   @Input() fullscreenSupported = true;
 
+  /** Full screen shows the same list, larger, instead of the spreadsheet —
+   *  for rows that hold tables of their own. Needs no column config. */
+  @Input() fullscreenAsList = false;
+
+  /** Placeholder of the search box (translation key). */
+  @Input() searchPlaceholder = 'gateway.keys-search';
+
   /** Row header template — the left side of the mat-expansion-panel
    *  header. Host renders its own labeled field pairs here
    *  (Key: X  Address: Y  Type: Z). Receives the row FormGroup as
@@ -260,12 +267,15 @@ export class IndustrialKeysPanelComponent implements OnInit, OnChanges, OnDestro
     const pop = this.elementRef.nativeElement.closest('.tb-popover') as HTMLElement | null;
     const target = overlay ?? pop;
     target?.classList.add('industrial-keys-fullscreen-pane');
+    if (this.fullscreenAsList) {
+      overlay?.classList.add('st-keys-list-fullscreen-pane');
+    }
   }
 
   private removeFullscreenClass(): void {
     const overlay = this.elementRef.nativeElement.closest('.cdk-overlay-pane') as HTMLElement | null;
     const pop = this.elementRef.nativeElement.closest('.tb-popover') as HTMLElement | null;
-    overlay?.classList.remove('industrial-keys-fullscreen-pane');
+    overlay?.classList.remove('industrial-keys-fullscreen-pane', 'st-keys-list-fullscreen-pane');
     pop?.classList.remove('industrial-keys-fullscreen-pane');
   }
 
@@ -309,6 +319,11 @@ export class IndustrialKeysPanelComponent implements OnInit, OnChanges, OnDestro
     this.filteredControls = next;
     this.displayedControls = this.filteredControls.slice(0, this.renderLimit);
     this.cd.markForCheck();
+  }
+
+  /** The spreadsheet is on screen; it has its own toolbar. */
+  get sheetOpen(): boolean {
+    return this.isFullscreen && !this.fullscreenAsList;
   }
 
   get canWrite(): boolean {

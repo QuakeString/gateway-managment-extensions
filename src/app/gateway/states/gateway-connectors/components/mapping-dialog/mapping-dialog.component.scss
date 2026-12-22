@@ -38,6 +38,9 @@
 
   .ellipsis-chips-container {
     max-width: 70%;
+
+    // Names that differ in their last digits: room to show them whole.
+    &.st-wide-chips { width: 74%; max-width: 74%; }
   }
 }
 
@@ -75,12 +78,25 @@
 
 @media (max-width: 599px) {
   :host {
+    // As wide as the screen, not as the widest list of chips.
+    grid-template-columns: minmax(0, 1fr);
+
     .key-mapping {
       max-width: 100%;
     }
     .mat-mdc-dialog-content {
       height: auto;
       max-height: calc(100vh - 130px);
+    }
+    // The chips take what is left of the row instead of widening it.
+    .ellipsis-chips-container,
+    .ellipsis-chips-container.st-wide-chips {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+      max-width: none;
+
+      mat-chip-listbox { min-width: 0; }
     }
   }
 }

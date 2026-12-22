@@ -160,6 +160,8 @@
             </mat-form-field>
           </div>
         </div>
+        <!-- One value out of a packed node (OPC-UA only); calibration applies to it. -->
+        <st-packed-value-block *ngIf="calibrationEnabled" formControlName="extract"/>
         <!-- Calibration CVA (OPC-UA only, checked by canCalibrate). -->
         <tb-calibration-block formControlName="calibration" [canCalibrate]="canCalibrate(row)"/>
         <tb-report-strategy *ngIf="withReportStrategy && (keysType === MappingKeysType.ATTRIBUTES || keysType === MappingKeysType.TIMESERIES)"

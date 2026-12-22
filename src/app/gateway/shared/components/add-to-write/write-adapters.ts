@@ -130,9 +130,11 @@ export const opcUaAdapter = (): WriteAdapter => {
   return {
     keyName: k => text(k.key),
     address: k => stripExpression(text(k.value)),
-    matchAddress: k => nodeOf(k),
+    // Writing the node would overwrite the other values packed in it.
+    matchAddress: k => k.extract ? '' : nodeOf(k),
     dataType: () => 'gateway.write-type-from-device',
-    blocked: k => k.type === 'constant' ? 'gateway.write-read-only-constant' : null,
+    blocked: k => k.type === 'constant' ? 'gateway.write-read-only-constant'
+      : (k.extract ? 'gateway.packed.write-blocked' : null),
     toEntry: (k, name, target: WriteTarget) => target === 'rpc'
       ? { method: name, arguments: [], nodeId: nodeOf(k), operation: 'write' }
       : { key: name, type: k.type, value: k.value },

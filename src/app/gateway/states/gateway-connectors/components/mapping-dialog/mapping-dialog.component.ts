@@ -79,6 +79,10 @@ import { ErrorTooltipIconComponent } from '../../../../shared/components/error-i
 import { TbPopoverComponent } from '@shared/components/popover.component';
 import { ReportStrategyComponent } from '../../../../shared/components/report-strategy/report-strategy.component';
 import { createKeysWriteHandler } from '../../../../shared/components/add-to-write/add-to-write.handler';
+import {
+  OpcUaMethodCallsPanelComponent
+} from '../opc/opc-ua-method-calls-panel/opc-ua-method-calls-panel.component';
+import { methodCallLabel, OpcUaMethodCall } from '../opc/opc-ua-method-calls-panel/opc-ua-method-calls-panel.models';
 import { opcUaAdapter } from '../../../../shared/components/add-to-write/write-adapters';
 
 @Component({
@@ -128,7 +132,7 @@ export class MappingDialogComponent extends DialogComponent<MappingDialogCompone
   keysPopupClosed = true;
 
   private destroy$ = new Subject<void>();
-  private popoverComponent: TbPopoverComponent<MappingDataKeysPanelComponent>;
+  private popoverComponent: TbPopoverComponent<MappingDataKeysPanelComponent | OpcUaMethodCallsPanelComponent>;
 
   constructor(protected store: Store<AppState>,
               protected router: Router,
@@ -214,6 +218,65 @@ export class MappingDialogComponent extends DialogComponent<MappingDialogCompone
     });
   }
 
+  /** Pick Method nodes under this mapping's device and add each as a call
+   *  every 10 seconds; its arguments and keys are filled in afterwards. */
+  browseMethodCalls(): void {
+    if (!this.data.gatewayDeviceId || !this.data.connectorName) {
+      return;
+    }
+    this.matDialog.open<
+      OpcUaNodeBrowserDialogComponent,
+      OpcUaNodeBrowserDialogData,
+      OpcUaNodeBrowserDialogResult
+    >(OpcUaNodeBrowserDialogComponent, {
+      data: {
+        gatewayDeviceId: this.data.gatewayDeviceId,
+        connectorName: this.data.connectorName,
+        targetSection: 'rpc_methods',
+        methodsOnly: true,
+        existingValues: [],
+        rootDevicePattern: this.mappingForm.get('deviceNodePattern')?.value || undefined,
+      },
+      disableClose: true,
+      panelClass: ['tb-dialog', 'tb-fullscreen-dialog'],
+      autoFocus: false,
+    }).afterClosed().subscribe(result => {
+      if (!result?.rpcMethods?.length) return;
+      const control = this.mappingForm.get('method_calls');
+      const added: OpcUaMethodCall[] = result.rpcMethods.map(method => ({ ...method, periodInMillis: 10000 }));
+      control.patchValue([...(control.value || []), ...added]);
+      control.markAsDirty();
+    });
+  }
+
+  manageMethodCalls($event: Event, matButton: MatButton): void {
+    $event?.stopPropagation();
+    if (this.popoverComponent && !this.popoverComponent.tbHidden) {
+      this.popoverComponent.hide();
+    }
+    const trigger = matButton._elementRef.nativeElement;
+    if (this.popoverService.hasPopover(trigger)) {
+      this.popoverService.hidePopover(trigger);
+      return;
+    }
+    const control = this.mappingForm.get('method_calls');
+    this.keysPopupClosed = false;
+    const popover = this.popoverService.displayPopover(trigger, this.renderer,
+      this.viewContainerRef, OpcUaMethodCallsPanelComponent, 'leftBottom', false, null,
+      { calls: control.value },
+      {},
+      {}, {}, true);
+    this.popoverComponent = popover;
+    popover.tbComponentRef.instance.callsApplied.pipe(takeUntil(this.destroy$)).subscribe(calls => {
+      popover.hide();
+      control.patchValue(calls);
+      control.markAsDirty();
+    });
+    popover.tbHideStart.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.keysPopupClosed = true;
+    });
+  }
+
   get converterAttributes(): Array<string> {
     if (this.converterType) {
       return this.mappingForm.get('converter').get(this.converterType).value.attributes.map((value: Attribute) => value.key);
@@ -251,6 +314,10 @@ export class MappingDialogComponent extends DialogComponent<MappingDialogCompone
 
   get opcRpcMethods(): Array<string> {
     return this.mappingForm.get('rpc_methods').value?.map((value: RpcMethod) => value.method) || [];
+  }
+
+  get opcMethodCalls(): Array<string> {
+    return this.mappingForm.get('method_calls').value?.map(methodCallLabel) || [];
   }
 
   get opcAttributesUpdates(): Array<string> {
@@ -355,13 +422,14 @@ export class MappingDialogComponent extends DialogComponent<MappingDialogCompone
         }
       }
       this.keysPopupClosed = false;
-      this.popoverComponent = this.popoverService.displayPopover(trigger, this.renderer,
+      const popover = this.popoverService.displayPopover(trigger, this.renderer,
         this.viewContainerRef, MappingDataKeysPanelComponent, 'leftBottom', false, null,
         ctx,
         {},
         {}, {}, true);
-      this.popoverComponent.tbComponentRef.instance.keysDataApplied.pipe(takeUntil(this.destroy$)).subscribe((keysData) => {
-        this.popoverComponent.hide();
+      this.popoverComponent = popover;
+      popover.tbComponentRef.instance.keysDataApplied.pipe(takeUntil(this.destroy$)).subscribe((keysData) => {
+        popover.hide();
         keysControl.patchValue(keysData);
         keysControl.markAsDirty();
       });
@@ -393,6 +461,10 @@ export class MappingDialogComponent extends DialogComponent<MappingDialogCompone
           requestValue: formValue.requestValue[formValue.requestType]
         };
       default:
+        // A mapping without calls is saved as before.
+        if (!formValue.method_calls?.length) {
+          delete formValue.method_calls;
+        }
         return formValue;
     }
   }
@@ -543,6 +615,7 @@ export class MappingDialogComponent extends DialogComponent<MappingDialogCompone
       timeseries: [[], []],
       rpc_methods: [[], []],
       attributes_updates: [[], []],
+      method_calls: [[], []],
       reportStrategy: [{value: null, disabled: !this.data.withReportStrategy}],
     });
     this.mappingForm.patchValue(this.getFormValueData());

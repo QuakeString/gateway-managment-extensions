@@ -1,0 +1,81 @@
+/*
+ * Copyright © 2016-2025 The SENTIENT Authors
+ */
+
+.st-inline-fields {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+
+  .st-number { width: 100px; flex: 0 1 auto; }
+  .st-unit { width: 150px; flex: 0 1 auto; }
+}
+
+.st-table {
+  display: grid;
+  gap: 8px;
+  align-items: center;
+
+  mat-form-field { width: 100%; min-width: 0; }
+}
+
+.st-arguments { grid-template-columns: 1fr 1.5fr 40px; }
+.st-keys { grid-template-columns: 1.6fr 0.7fr 1fr 0.8fr 80px; }
+
+.st-head {
+  min-width: 0;
+  font-size: 12px;
+  color: var(--tb-text-secondary, rgba(0, 0, 0, 0.54));
+}
+
+.st-row-buttons { display: flex; }
+
+.st-method-call .st-row-button.mat-mdc-icon-button {
+  width: 40px;
+  height: 40px;
+  padding: 8px;
+  --mdc-icon-button-state-layer-size: 40px;
+  color: var(--tb-text-secondary, rgba(0, 0, 0, 0.54));
+
+  &.st-active { color: var(--tb-primary, #187074); }
+}
+
+.st-key-settings { grid-column: 1 / -1; }
+
+.st-add { align-self: flex-start; }
+
+@media (max-width: 599px) {
+  .st-wide-only { display: none; }
+
+  // The row's own card is frame enough; the fields need the width.
+  .st-method-call > .tb-form-panel.stroked {
+    border: none;
+    padding: 8px 0;
+  }
+
+  .st-inline-fields {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    .st-number { width: 48px; flex: 1 1 48px; }
+    .st-unit { width: 110px; flex: 1 1 110px; }
+  }
+
+  .st-arguments { grid-template-columns: 1fr 1fr 40px; }
+
+  // Name, then output, type and offset, then the buttons.
+  .st-keys {
+    grid-template-columns: 0.8fr 1.2fr 0.8fr;
+
+    .st-key-name,
+    .st-row-buttons { grid-column: 1 / -1; }
+
+    .st-head:first-child,
+    .st-head:empty { display: none; }
+    .st-row-buttons { justify-content: flex-end; }
+  }
+}

@@ -68,6 +68,8 @@ export interface OpcUaNodeBrowserDialogData {
    *  belong to the device being edited. Unused in 'devices' mode
    *  (picking devices needs the whole /Objects tree). */
   rootDevicePattern?: string;
+  /** 'rpc_methods' only: pick Method nodes, for calls on a schedule. */
+  methodsOnly?: boolean;
 }
 
 export interface OpcUaDeviceSelection {
@@ -92,6 +94,8 @@ export interface OpcUaRpcMethodSelection {
   /** Value type for writes — the connector coerces the caller's
    *  value to this type before writing. */
   valueType?: string;
+  /** NodeId of the object that holds the Method; only with `methodsOnly`. */
+  object?: string;
 }
 
 export interface OpcUaNodeBrowserDialogResult {
@@ -191,7 +195,7 @@ export class OpcUaNodeBrowserDialogComponent {
     // RPC mode gets an extra "Variable as" column between NodeId and
     // the type badge. That column hosts the bulk toggle (in its header)
     // and a per-row override toggle (in cells for selected Variables).
-    this.displayedColumns = data.targetSection === 'rpc_methods'
+    this.displayedColumns = data.targetSection === 'rpc_methods' && !data.methodsOnly
       ? ['select', 'name', 'nodeId', 'rpcMode', 'dataType']
       : ['select', 'name', 'nodeId', 'dataType'];
 
@@ -291,7 +295,7 @@ export class OpcUaNodeBrowserDialogComponent {
       return node.raw.nodeClass === 'Object' || node.raw.nodeClass === 'Variable';
     }
     if (this.data.targetSection === 'rpc_methods') {
-      return node.raw.nodeClass === 'Method' || node.raw.nodeClass === 'Variable';
+      return node.raw.nodeClass === 'Method' || (!this.data.methodsOnly && node.raw.nodeClass === 'Variable');
     }
     return node.raw.nodeClass === 'Variable';
   }
@@ -339,6 +343,7 @@ export class OpcUaNodeBrowserDialogComponent {
    *  selectable. Device mode keeps its existing one-per-row behaviour. */
   isChildrenSelector(node: TreeNode): boolean {
     return this.data.targetSection !== 'devices'
+        && !this.data.methodsOnly
         && node.raw.nodeClass === 'Object'
         && node.children.some(c => c.raw.nodeClass === 'Variable');
   }
@@ -413,6 +418,7 @@ export class OpcUaNodeBrowserDialogComponent {
           rpcMethods.push({
             method: n.raw.displayName || n.raw.browseName,
             arguments: [],
+            ...(this.data.methodsOnly && n.parent && { object: n.parent.raw.nodeId }),
           });
           continue;
         }

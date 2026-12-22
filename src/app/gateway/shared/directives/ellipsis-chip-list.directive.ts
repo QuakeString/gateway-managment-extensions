@@ -38,6 +38,9 @@ export class EllipsisChipListDirective implements OnDestroy {
   private destroy$ = new Subject<void>();
   private intersectionObserver: IntersectionObserver;
 
+  /** How much of the row one chip's text may take. */
+  @Input() tbEllipsisChipShare = 1 / 3;
+
   @Input('tbEllipsisChipList')
   set chips(value: string[]) {
     if (!isEqual(this.chipsValue, value)) {
@@ -94,7 +97,7 @@ export class EllipsisChipListDirective implements OnDestroy {
         this.renderer.setStyle(chip, 'display', 'inline-flex');
         const textLabelContainer = chip.querySelector('.mdc-evolution-chip__text-label');
 
-        this.applyMaxChipTextWidth(textLabelContainer, (availableWidth / 3));
+        this.applyMaxChipTextWidth(textLabelContainer, availableWidth * this.tbEllipsisChipShare);
 
         if ((usedWidth + (chip.offsetWidth + margin) <= availableWidth) && (visibleChipsCount < this.chipsValue.length)) {
           visibleChipsCount++;

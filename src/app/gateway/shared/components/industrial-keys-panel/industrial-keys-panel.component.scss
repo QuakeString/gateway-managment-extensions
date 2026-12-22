@@ -122,7 +122,8 @@
     }
 
     .key-panel {
-      height: calc(100vh - 112px);
+      // Leaves room for the title, the search and the buttons in a low window.
+      height: calc(100vh - 200px);
       max-height: 500px;
       overflow: auto;
     }
@@ -273,6 +274,49 @@
   }
 }
 
+/* Full screen without the spreadsheet (fullscreenAsList): the pane fills the
+   window, edge to edge, like the one the spreadsheet opens. */
+::ng-deep .cdk-overlay-pane.st-keys-list-fullscreen-pane {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  transform: none !important;
+  z-index: 999 !important;
+
+  > div,
+  .tb-popover,
+  .tb-popover-content,
+  .tb-popover-inner,
+  .tb-popover-inner-content {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+  }
+
+  .tb-popover-arrow { display: none !important; }
+
+  .tb-popover-inner {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+
+  tb-industrial-keys-panel,
+  *:has(> tb-industrial-keys-panel) {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
+
 @media (max-width: 599px) {
   :host {
     .industrial-keys-panel {
@@ -282,6 +326,12 @@
       .title-container {
         width: auto;
         max-width: 45%;
+      }
+
+      // The fixed columns would cover the name: only the name fits here.
+      ::ng-deep .mat-expansion-panel-header-title > .tb-flex {
+        > .title-container:first-child { max-width: 100%; }
+        > .title-container:not(:first-child) { display: none; }
       }
 
       .key-panel {

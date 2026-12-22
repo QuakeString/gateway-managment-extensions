@@ -14,7 +14,7 @@
         <ng-container *ngSwitchCase="'timeseries'">Add to Timeseries</ng-container>
         <ng-container *ngSwitchCase="'attributes'">Add to Attributes</ng-container>
         <ng-container *ngSwitchCase="'devices'">Discover Devices</ng-container>
-        <ng-container *ngSwitchCase="'rpc_methods'">Add RPC Methods</ng-container>
+        <ng-container *ngSwitchCase="'rpc_methods'">{{ data.methodsOnly ? 'Add Scheduled Method Calls' : 'Add RPC Methods' }}</ng-container>
       </ng-container>
     </h2>
     <span class="flex-1"></span>
@@ -40,7 +40,7 @@
       {{ displayNodes.length }} <ng-container *ngIf="totalMatches > displayNodes.length">of {{ totalMatches }}</ng-container> visible ·
       {{ selectableVisibleCount }}
       {{ data.targetSection === 'devices' ? 'node'
-         : (data.targetSection === 'rpc_methods' ? 'node' : 'variable') }}{{ selectableVisibleCount === 1 ? '' : 's' }}
+         : (data.methodsOnly ? 'method' : data.targetSection === 'rpc_methods' ? 'node' : 'variable') }}{{ selectableVisibleCount === 1 ? '' : 's' }}
       selectable · {{ selection.selected.length }} selected
     </div>
 

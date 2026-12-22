@@ -12,7 +12,7 @@
            in fullscreen — the spreadsheet has its own identical
            toolbar and we don't want two stacked. -->
       <!-- Ticked keys: add them to RPC write / attribute updates. -->
-      <div class="st-selection-bar" *ngIf="!isFullscreen && selected.size > 0">
+      <div class="st-selection-bar" *ngIf="!sheetOpen && selected.size > 0">
         <mat-checkbox class="st-select-all" color="primary"
                       [checked]="allShownSelected"
                       [indeterminate]="!allShownSelected"
@@ -34,10 +34,10 @@
           <mat-icon>close</mat-icon>
         </button>
       </div>
-      <div class="header-actions" *ngIf="!isFullscreen && !(selected.size > 0)">
+      <div class="header-actions" *ngIf="!sheetOpen && !(selected.size > 0)">
         <div class="rounded-search">
           <mat-icon class="rounded-search-icon">search</mat-icon>
-          <input class="rounded-search-input" type="text" [formControl]="searchControl" [placeholder]="'gateway.keys-search' | translate"/>
+          <input class="rounded-search-input" type="text" [formControl]="searchControl" [placeholder]="searchPlaceholder | translate"/>
           <button *ngIf="searchControl.value" type="button" class="rounded-search-clear" (click)="searchControl.setValue('')">
             <mat-icon>close</mat-icon>
           </button>
@@ -47,7 +47,7 @@
                 [matTooltip]="'gateway.keys-sort' | translate" matTooltipPosition="above">
           <mat-icon>sort</mat-icon>
         </button>
-        <button *ngIf="fullscreenSupported && spreadsheetColumns.length > 0" type="button" mat-icon-button class="header-action-btn"
+        <button *ngIf="fullscreenSupported && (fullscreenAsList || spreadsheetColumns.length > 0)" type="button" mat-icon-button class="header-action-btn"
                 (click)="toggleFullscreen()"
                 [matTooltip]="(isFullscreen ? 'gateway.keys-exit-fullscreen' : 'gateway.keys-fullscreen') | translate"
                 matTooltipPosition="above">
@@ -70,12 +70,12 @@
           </button>
         </mat-menu>
       </div>
-      <div *ngIf="!isFullscreen && searchControl.value && filteredControls.length !== keysFormArray.controls.length"
+      <div *ngIf="!sheetOpen && searchControl.value && filteredControls.length !== keysFormArray.controls.length"
            class="search-result-info">
         {{ 'gateway.keys-count-of' | translate:{ filtered: filteredControls.length, total: keysFormArray.controls.length } }}
       </div>
 
-      <ng-container *ngIf="!isFullscreen; else spreadsheetMode">
+      <ng-container *ngIf="!sheetOpen; else spreadsheetMode">
         <div class="tb-form-panel no-border no-padding key-panel"
              *ngIf="displayedControls.length; else noKeys"
              (scroll)="onKeyPanelScroll($event)">
