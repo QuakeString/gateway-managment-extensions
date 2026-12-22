@@ -36,6 +36,10 @@
       </button>
     </div>
 
+    @if (data.methodsOnly) {
+      <div class="tb-form-hint tb-primary-fill methods-hint">{{ 'gateway.method-calls.browse-hint' | translate }}</div>
+    }
+
     <div class="point-count">
       {{ displayNodes.length }} <ng-container *ngIf="totalMatches > displayNodes.length">of {{ totalMatches }}</ng-container> visible ·
       {{ selectableVisibleCount }}
@@ -57,7 +61,11 @@
 
     <div *ngIf="!loading && !loadError && rootChildren.length === 0" class="no-data-message">
       <mat-icon>info</mat-icon>
-      <span>Server returned no nodes under /Objects.</span>
+      @if (data.methodsOnly) {
+        <span>{{ 'gateway.method-calls.browse-none' | translate }}</span>
+      } @else {
+        <span>Server returned no nodes under /Objects.</span>
+      }
     </div>
 
     <div class="table-container"
@@ -106,12 +114,10 @@
                  table-cell's own display untouched so mat-table column
                  sizing still works. -->
             <div class="name-row">
-              <!-- Collapse the chevron wrapper for rows without
-                   children so leaf Variable rows don't carry a 36px
-                   phantom indent. Expandable rows keep the reserved
-                   space so their content aligns with collapsed-row
-                   siblings at the same depth. -->
-              <span class="tree-chevron" [class.no-chevron]="!node.raw.hasChildren">
+              <!-- A row without children keeps the chevron's space, so it
+                   lines up with its siblings; a list without any folder
+                   drops it. -->
+              <span class="tree-chevron" [class.no-chevron]="flat">
                 <button *ngIf="node.raw.hasChildren"
                         mat-icon-button
                         class="chevron-btn"

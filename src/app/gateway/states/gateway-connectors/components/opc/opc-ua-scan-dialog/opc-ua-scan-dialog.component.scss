@@ -135,7 +135,8 @@
   flex-wrap: nowrap;
 }
 
-.url-field {
+.url-field,
+.network-field {
   flex: 1;
   min-width: 220px;
 
@@ -151,6 +152,33 @@
     padding-bottom: 8px;
   }
   ::ng-deep .mat-mdc-form-field-subscript-wrapper { display: none; }
+}
+
+/* The dark theme draws the notch's side borders beside the label. */
+.url-field .mdc-notched-outline__notch,
+.network-field .mdc-notched-outline__notch {
+  border-left: none;
+  border-right: none;
+}
+
+.network-field {
+  flex: 0 1 240px;
+  min-width: 200px;
+
+  .network-help {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    padding: 0 8px 0 4px;
+    opacity: 0.5;
+  }
+}
+
+.scan-summary {
+  padding: 8px 12px;
+  font-size: 12px;
+  line-height: 18px;
+  opacity: 0.8;
 }
 
 .inline-status {
@@ -728,7 +756,8 @@
   .dialog-content { padding: 10px 12px; gap: 6px; }
 
   .action-bar { flex-wrap: wrap; }
-  .url-field { flex: 1 0 100%; }
+  .url-field { flex: 1 0 calc(100% - 160px); }
+  .network-field { flex: 1 0 calc(100% - 160px); }
   .action-btn { flex: 1 1 auto; min-width: 140px; }
 
   .split {
@@ -773,11 +802,13 @@
   .action-bar {
     flex-wrap: wrap;
   }
-  .url-field {
+  .url-field,
+  .network-field {
     flex: 1 0 100%;
     min-width: 0;
   }
   .action-btn {
+    order: 1;
     flex: 1;
     min-width: 0;
   }

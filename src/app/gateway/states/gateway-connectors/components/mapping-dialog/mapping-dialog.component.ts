@@ -263,7 +263,7 @@ export class MappingDialogComponent extends DialogComponent<MappingDialogCompone
     this.keysPopupClosed = false;
     const popover = this.popoverService.displayPopover(trigger, this.renderer,
       this.viewContainerRef, OpcUaMethodCallsPanelComponent, 'leftBottom', false, null,
-      { calls: control.value },
+      { calls: control.value, withReportStrategy: this.data.withReportStrategy },
       {},
       {}, {}, true);
     this.popoverComponent = popover;

@@ -9,6 +9,7 @@
 ///
 
 import { PackedValueConfig } from '../../../../../shared/components/packed-value-block/packed-value-block.models';
+import { ReportStrategyConfig } from '../../../../../shared/models/report-strategy.models';
 
 /** A key fed by one output of a scheduled call. Other fields of a key
  *  (calibration, report strategy) sit beside these. */
@@ -17,6 +18,8 @@ export interface OpcUaMethodCallKey {
   /** Which output, counting from 0; absent means 0. */
   output?: number;
   extract?: PackedValueConfig;
+  /** When to send the value; absent, the device's setting. */
+  reportStrategy?: ReportStrategyConfig;
   [field: string]: any;
 }
 

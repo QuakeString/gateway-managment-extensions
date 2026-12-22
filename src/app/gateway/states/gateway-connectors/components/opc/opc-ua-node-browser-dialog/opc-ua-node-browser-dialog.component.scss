@@ -124,6 +124,8 @@
   max-height: 100vh !important;
 }
 
+.methods-hint { margin-bottom: 8px; }
+
 .point-count {
   font-size: 12px;
   opacity: 0.7;
@@ -245,9 +247,7 @@
   justify-content: center;
 }
 
-/* Leaf rows (no children): collapse the chevron slot so the node
-   icon starts flush with the cell's left edge, rather than leaving
-   a 36px blank where an invisible disclosure would be. */
+/* A list without any folder: no blank where the chevrons would be. */
 .tree-chevron.no-chevron {
   width: 0;
   margin-right: 0;

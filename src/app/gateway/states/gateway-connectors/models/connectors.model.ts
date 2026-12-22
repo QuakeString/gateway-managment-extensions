@@ -191,12 +191,14 @@ export const MappingTypeTranslationsMap = new Map<MappingType, string>(
 export type MappingValue = DataMapping | RequestsMapping | OpcUaMapping;
 
 export enum SecurityPolicy {
+  NONE = 'None',
   BASIC128 = 'Basic128Rsa15',
   BASIC256 = 'Basic256',
   BASIC256SHA = 'Basic256Sha256'
 }
 
 export const SecurityPolicyTypes = [
+  { value: SecurityPolicy.NONE, name: 'None' },
   { value: SecurityPolicy.BASIC128, name: 'Basic128RSA15' },
   { value: SecurityPolicy.BASIC256, name: 'Basic256' },
   { value: SecurityPolicy.BASIC256SHA, name: 'Basic256SHA256' }
