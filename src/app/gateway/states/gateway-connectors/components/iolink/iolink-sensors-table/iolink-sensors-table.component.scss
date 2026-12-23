@@ -118,6 +118,24 @@
     color: var(--tb-text-secondary);
   }
 
+  .st-iolink-machine {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+
+    .mat-icon {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      font-size: 16px;
+    }
+  }
+
+  .st-iolink-place {
+    margin: 4px 0;
+    white-space: nowrap;
+  }
+
   .st-iolink-warn {
     color: var(--tb-status-error);
   }

@@ -46,6 +46,33 @@
         </div>
       </div>
 
+      <div class="tb-form-panel stroked" *ngIf="healthOffered()">
+        <div class="st-iolink-list-head">
+          <mat-slide-toggle class="mat-slide" [checked]="health()" (change)="setHealth($event.checked)">
+            <span tb-hint-tooltip-icon="{{ 'gateway.hints.iolink.health' | translate }}">{{ 'gateway.iolink-use-for-health' | translate }}</span>
+          </mat-slide-toggle>
+        </div>
+        <ng-container *ngIf="health()">
+          <div class="tb-form-row column-xs" *ngFor="let value of healthValues">
+            <div class="fixed-title-width">{{ value.label | translate }}, {{ value.unit }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <mat-select [value]="healthFrom()[value.key] || ''" (selectionChange)="setHealthFrom(value.key, $event.value)"
+                          [aria-label]="value.label | translate">
+                <mat-option value="">{{ 'gateway.iolink-not-measured' | translate }}</mat-option>
+                <mat-option *ngFor="let choice of healthChoices()" [value]="choice.address">{{ choice.label }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="tb-form-row column-xs" *ngIf="hasWaveform">
+            <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.iolink.waveform' | translate }}">{{ 'gateway.iolink-waveform-period' | translate }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <input matInput type="number" min="0" [formControl]="waveformPeriod"/>
+            </mat-form-field>
+          </div>
+          <div *ngIf="healthMissing()" class="st-iolink-error"><mat-icon>error_outline</mat-icon><span>{{ 'gateway.iolink-health-missing' | translate }}</span></div>
+        </ng-container>
+      </div>
+
       <div class="tb-form-panel stroked st-iolink-list">
         <div class="st-iolink-list-head">
           <span class="tb-form-panel-title" tb-hint-tooltip-icon="{{ 'gateway.hints.iolink.values' | translate }}">{{ 'gateway.iolink-values' | translate }}</span>
@@ -166,7 +193,7 @@
   <div mat-dialog-actions class="justify-end">
     <button mat-button color="primary" type="button" (click)="cancel()">{{ 'gateway.gw-cancel' | translate }}</button>
     <button mat-raised-button color="primary" type="button" (click)="save()"
-            [disabled]="deviceName.invalid || pollPeriod.invalid || parameterPeriod.invalid || anyProblem()">
+            [disabled]="invalid()">
       {{ (data.device ? 'action.update' : 'action.add') | translate }}
     </button>
   </div>
