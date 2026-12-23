@@ -101,6 +101,45 @@
     }
   }
 
+  .st-live-toggle.on {
+    color: var(--tb-primary, #26a69a);
+    // A 40px disc inside the 48px button, clear of the table below it.
+    border: 4px solid transparent;
+    padding: 8px;
+    background: color-mix(in srgb, var(--tb-primary, #26a69a) 12%, transparent) padding-box;
+  }
+  .st-live-device {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    height: 36px;
+    box-sizing: border-box;
+    padding: 0 8px 0 12px;
+    border: 1px solid var(--tb-border, rgba(0, 0, 0, 0.12));
+    border-radius: 8px;
+    font-size: 13px;
+    white-space: nowrap;
+    color: var(--tb-text-secondary, rgba(0, 0, 0, 0.6));
+
+    select {
+      max-width: 220px;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      font: inherit;
+      font-weight: 500;
+      color: var(--tb-text-primary, rgba(0, 0, 0, 0.87));
+
+      option {
+        background: var(--tb-surface-card, #ffffff);
+      }
+    }
+    &:focus-within {
+      border-color: var(--tb-primary, #26a69a);
+    }
+  }
+
   .import-file-input {
     display: none;
   }
@@ -115,6 +154,28 @@
     height: 24px;
     overflow: hidden;
     white-space: nowrap;
+  }
+  .st-live-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-inline-start: auto;
+    font-size: 12px;
+    color: var(--tb-text-secondary, rgba(0, 0, 0, 0.6));
+  }
+  .st-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--tb-text-disabled, rgba(0, 0, 0, 0.38));
+
+    &.on {
+      background: var(--tb-status-success, #198038);
+    }
+  }
+  .st-live-missing {
+    font-weight: 500;
+    color: var(--st-status-warn, #d84315);
   }
   .import-status {
     display: flex;
@@ -332,6 +393,46 @@
       }
     }
 
+    // Live values: read-only, so tinted apart from the cells that take input.
+    .cell.st-live-cell {
+      align-items: center;
+      padding: 0 8px;
+      font-size: 13px;
+      font-variant-numeric: tabular-nums;
+      cursor: default;
+      background: color-mix(in srgb, var(--tb-primary, #26a69a) 5%, var(--tb-surface-card, #ffffff));
+
+      span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      &.st-live-old,
+      &.st-live-wait,
+      &.st-live-edited {
+        color: var(--tb-text-secondary, rgba(0, 0, 0, 0.6));
+      }
+      &.st-live-edited {
+        font-style: italic;
+      }
+      &.st-live-none {
+        color: var(--st-status-warn, #d84315);
+      }
+      // Two names for one effect, so every change starts it again.
+      &.st-live-tick {
+        animation: st-live-tick 1.2s ease-out;
+      }
+      &.st-live-tock {
+        animation: st-live-tock 1.2s ease-out;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        &.st-live-tick,
+        &.st-live-tock {
+          animation: none;
+        }
+      }
+    }
+
     // Fill handle: a square inside the bottom-right corner of the active
     // cell and of a selected row number. Inside, so the last column and the
     // last row never grow the sheet. A press on it lands on the cell itself.
@@ -472,6 +573,13 @@
       color: var(--tb-text-secondary, rgba(0, 0, 0, 0.54));
     }
   }
+}
+
+@keyframes st-live-tick {
+  from { background: color-mix(in srgb, var(--tb-primary, #26a69a) 32%, var(--tb-surface-card, #ffffff)); }
+}
+@keyframes st-live-tock {
+  from { background: color-mix(in srgb, var(--tb-primary, #26a69a) 32%, var(--tb-surface-card, #ffffff)); }
 }
 
 :host(.fullscreen-host) {

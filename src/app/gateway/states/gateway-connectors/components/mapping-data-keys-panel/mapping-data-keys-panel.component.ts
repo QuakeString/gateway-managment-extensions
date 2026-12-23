@@ -62,6 +62,7 @@ import {
   CalibrationConfig,
   IndustrialKeysPanelComponent,
   KeysWriteHandler,
+  LiveValuesSource,
   PackedValueBlockComponent,
   IndustrialKeysSortFieldOption,
   ReportStrategyComponent,
@@ -109,6 +110,8 @@ export class MappingDataKeysPanelComponent extends PageComponent implements OnIn
   /** Set on time-series / attribute panels: tick keys and add them to
    *  RPC write or attribute updates. */
   @Input() writeHandler: KeysWriteHandler | null = null;
+  /** Whose values the spreadsheet shows beside the keys. */
+  @Input() liveValues: LiveValuesSource | null = null;
   readonly persistedKeys = (): any[] => this.getFormValue();
   @Input() connectorType: ConnectorType;
   @Input() convertorType: MqttConverterType;

@@ -34,6 +34,7 @@ import { TbPopoverComponent } from '@shared/components/popover.component';
 import { EllipsisChipListDirective } from '../../directives/ellipsis-chip-list.directive';
 import { DataMappingAction, DataMappingPanel, DataMappingRow } from './data-mapping.models';
 import { openKeysSpreadsheet } from './open-keys-spreadsheet';
+import { liveValuesOfDevice } from '../live-values/live-values.models';
 
 /** Anything with `subscribe` that hands back something to unsubscribe:
  *  an EventEmitter, or a signal `output()`. */
@@ -114,7 +115,10 @@ export class DataMappingComponent implements OnDestroy {
       this.panel.placement ?? 'leftTop',
       false,
       null,
-      this.panel.context(row, control.value),
+      {
+        ...this.panel.context(row, control.value),
+        liveValues: liveValuesOfDevice(row.key, this.form.get('deviceName')?.value),
+      },
       {},
       {},
       {},

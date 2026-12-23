@@ -44,6 +44,7 @@ import { SelectOption, SortDirection, SortFieldOption, SpreadsheetColumnConfig }
 import { WriteTarget } from '../add-to-write/add-to-write.models';
 import { computeFill } from './spreadsheet-fill';
 import { searchFilter } from '../../models/fuzzy-search';
+import { LiveValuesStore } from '../live-values/live-values.store';
 
 interface ActiveCell {
   control: FormGroup;
@@ -73,6 +74,13 @@ const FILL_SCROLL_MS = 50;
 const FILL_DONE_MS = 700;
 const COLUMN_RESIZE_STEP = 12;
 const COLUMN_MIN_WIDTH = 40;
+/** Read-only columns with what SENTIENT last received for a key. They stand
+ *  before the first of these columns, or last. */
+const LIVE_COLUMNS: SpreadsheetColumnConfig[] = [
+  { key: '_liveValue', label: 'gateway.live-value', type: 'live', width: 'minmax(130px, 1fr)' },
+  { key: '_liveUpdated', label: 'gateway.live-updated', type: 'live', width: 'minmax(100px, 0.7fr)' },
+];
+const LIVE_COLUMNS_BEFORE = new Set(['_partType', '_calMode', '_stratEnabled']);
 const IMPORT_TRUE_VALUES = new Set(['true', '1', 'yes', 'y', 'x', 'on']);
 export const SPREADSHEET_IMPORT_ACCEPT = '.csv,.xlsx,.xls,.ods';
 
@@ -111,6 +119,8 @@ export class SpreadsheetKeysComponent implements OnInit, OnChanges, OnDestroy {
   private elementRef = inject(ElementRef) as ElementRef<HTMLElement>;
   private cd = inject(ChangeDetectorRef);
   private translate = inject(TranslateService);
+  /** Provided by the keys panel's shell. */
+  readonly live = inject(LiveValuesStore, { optional: true });
 
   readonly importAccept = SPREADSHEET_IMPORT_ACCEPT;
 
@@ -165,8 +175,25 @@ export class SpreadsheetKeysComponent implements OnInit, OnChanges, OnDestroy {
       .map(c => ({ value: c.key.startsWith('_') ? c.key : c.key, label: c.label }));
   }
 
+  private withLive: { columns: SpreadsheetColumnConfig[]; shown: SpreadsheetColumnConfig[] } | null = null;
+
+  /** The columns on screen: the editable ones, plus the live values. Only
+   *  `columns` takes part in editing, fill, import and export. */
+  get shownColumns(): SpreadsheetColumnConfig[] {
+    if (!this.live?.shown()) return this.columns;
+    if (this.withLive?.columns !== this.columns) {
+      const before = this.columns.findIndex(c => LIVE_COLUMNS_BEFORE.has(c.key));
+      const at = before < 0 ? this.columns.length : before;
+      this.withLive = {
+        columns: this.columns,
+        shown: [...this.columns.slice(0, at), ...LIVE_COLUMNS, ...this.columns.slice(at)],
+      };
+    }
+    return this.withLive.shown;
+  }
+
   get gridTemplateColumns(): string {
-    return '48px ' + this.columns
+    return '48px ' + this.shownColumns
       .map(c => this.columnWidths[c.key] ? `${this.columnWidths[c.key]}px` : (c.width || 'minmax(100px, 1fr)'))
       .join(' ');
   }
@@ -179,6 +206,7 @@ export class SpreadsheetKeysComponent implements OnInit, OnChanges, OnDestroy {
       this.updateFilteredControls();
     });
     this.injectGlobalStyles();
+    this.live?.start();
     if (this.isFullscreen) {
       this.addFullscreenClass();
     }
@@ -191,6 +219,7 @@ export class SpreadsheetKeysComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.live?.stop();
     this.stopColumnResize?.();
     this.stopFill?.();
     clearTimeout(this.fillDoneTimer);
@@ -226,7 +255,7 @@ export class SpreadsheetKeysComponent implements OnInit, OnChanges, OnDestroy {
     const tryFocus = () => {
       this.cd.detectChanges();
       const rowIdx = this.displayedControls.length - 1;
-      const cellEl = this.cellElement(rowIdx, this.colIndex(key));
+      const cellEl = this.cellElement(rowIdx, this.shownIndex(key));
       if (cellEl) {
         const wrapper = this.spreadsheetRoot?.nativeElement.querySelector('.spreadsheet-wrapper') as HTMLElement | null;
         if (wrapper) {
@@ -730,6 +759,11 @@ body.tb-dark ${hostSel} input[type="number"] {
     return this.columns.findIndex(c => c.key === key);
   }
 
+  /** Position on screen, which counts the live columns too. */
+  private shownIndex(key: string): number {
+    return this.shownColumns.findIndex(c => c.key === key);
+  }
+
   private rowIndexOf(control: FormGroup): number {
     return this.displayedControls.findIndex(d => d.control === control);
   }
@@ -750,8 +784,8 @@ body.tb-dark ${hostSel} input[type="number"] {
     const rowIdx = Array.from(root?.querySelectorAll('.spreadsheet-row') ?? []).indexOf(rowEl);
     const colIdx = Array.from(rowEl.children).indexOf(cellEl) - 1;
     const item = this.displayedControls[rowIdx];
-    const col = this.columns[colIdx];
-    return item && col ? { control: item.control, key: col.key } : null;
+    const col = this.shownColumns[colIdx];
+    return item && col && col.type !== 'live' ? { control: item.control, key: col.key } : null;
   }
 
   private focusGrid(): void {
@@ -776,7 +810,7 @@ body.tb-dark ${hostSel} input[type="number"] {
     this.activeCell = { control, key };
     this.editing = edit;
     const rowIdx = this.rowIndexOf(control);
-    const colIdx = this.colIndex(key);
+    const colIdx = this.shownIndex(key);
     this.cd.detectChanges();
     const cellEl = this.cellElement(rowIdx, colIdx);
     cellEl?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
@@ -873,7 +907,7 @@ body.tb-dark ${hostSel} input[type="number"] {
 
   private toggleActiveCheckbox(): void {
     if (!this.activeCell) return;
-    const cellEl = this.cellElement(this.rowIndexOf(this.activeCell.control), this.colIndex(this.activeCell.key));
+    const cellEl = this.cellElement(this.rowIndexOf(this.activeCell.control), this.shownIndex(this.activeCell.key));
     const box = cellEl?.querySelector<HTMLInputElement>('input[type="checkbox"]');
     if (box && !box.disabled) {
       box.click();
@@ -928,7 +962,7 @@ body.tb-dark ${hostSel} input[type="number"] {
     const key = this.activeCell.key;
     let current = this.columnWidths[key];
     if (!current) {
-      const colIdx = this.colIndex(key);
+      const colIdx = this.shownIndex(key);
       const header = this.spreadsheetRoot?.nativeElement
         .querySelectorAll<HTMLElement>('.spreadsheet-table > .header-cell')[colIdx + 1];
       current = header ? Math.round(header.getBoundingClientRect().width) : 120;
@@ -950,7 +984,7 @@ body.tb-dark ${hostSel} input[type="number"] {
       .querySelectorAll<HTMLElement>('.spreadsheet-table > .header-cell');
     if (!headers) return;
     const pinned: Record<string, number> = {};
-    this.columns.forEach((c, i) => {
+    this.shownColumns.forEach((c, i) => {
       const header = headers[i + 1];
       pinned[c.key] = this.columnWidths[c.key]
         ?? (header ? Math.round(header.getBoundingClientRect().width) : 120);
@@ -1242,7 +1276,7 @@ body.tb-dark ${hostSel} input[type="number"] {
           const target = targets[idx];
           if (!target) {
             // A new key: cells the seed row does not use stay empty.
-            ghosts.push(this.columns.map(col => this.isCellVisible(col, seed) ? this.fillText(col, seed, patch[col.key]) : ''));
+            ghosts.push(this.shownColumns.map(col => this.isCellVisible(col, seed) ? this.fillText(col, seed, patch[col.key]) : ''));
             return;
           }
           const texts: Record<string, string> = {};
@@ -1412,7 +1446,7 @@ body.tb-dark ${hostSel} input[type="number"] {
     clearTimeout(this.fillDoneTimer);
     this.fillDoneTimer = setTimeout(() => this.fillRange.set(null), FILL_DONE_MS);
     this.cd.detectChanges();
-    const endCol = Math.max(0, this.colIndex(range.key ?? this.columns[0]?.key));
+    const endCol = Math.max(0, this.shownIndex(range.key ?? this.columns[0]?.key));
     this.cellElement(range.to, endCol)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     this.focusGrid();
   }

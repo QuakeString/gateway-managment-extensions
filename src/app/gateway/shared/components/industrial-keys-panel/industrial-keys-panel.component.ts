@@ -56,6 +56,8 @@ import { SpreadsheetColumnConfig } from '../spreadsheet-keys/spreadsheet-keys.mo
 import { IndustrialKeysSortFieldOption } from './industrial-keys-panel.models';
 import { KeysWriteHandler, WriteTarget } from '../add-to-write/add-to-write.models';
 import { searchFilter } from '../../models/fuzzy-search';
+import { LiveValuesStore } from '../live-values/live-values.store';
+import { LiveValuesSource } from '../live-values/live-values.models';
 
 @Component({
   selector: 'tb-industrial-keys-panel',
@@ -64,6 +66,7 @@ import { searchFilter } from '../../models/fuzzy-search';
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [CommonModule, SharedModule, ReactiveFormsModule, SpreadsheetKeysComponent],
+  providers: [LiveValuesStore],
 })
 export class IndustrialKeysPanelComponent implements OnInit, OnChanges, OnDestroy {
 
@@ -128,6 +131,11 @@ export class IndustrialKeysPanelComponent implements OnInit, OnChanges, OnDestro
    *  order; the ticked ones are handed to `writeHandler`. */
   @Input() persistedKeys: (() => any[]) | null = null;
 
+  /** Set by a device or mapping dialog on its time-series / attribute
+   *  panels: the spreadsheet shows what SENTIENT last received for each
+   *  key. Needs `persistedKeys`. */
+  @Input() liveValues: LiveValuesSource | null = null;
+
   @Output() addKeyRequested = new EventEmitter<void>();
   @Output() deleteKeyRequested = new EventEmitter<number>();
   @Output() applyRequested = new EventEmitter<void>();
@@ -153,6 +161,7 @@ export class IndustrialKeysPanelComponent implements OnInit, OnChanges, OnDestro
 
   private destroy$ = new Subject<void>();
   private cd = inject(ChangeDetectorRef);
+  private live = inject(LiveValuesStore);
   private elementRef = inject(ElementRef) as ElementRef<HTMLElement>;
 
   @HostListener('document:keydown.escape', ['$event'])
@@ -165,6 +174,7 @@ export class IndustrialKeysPanelComponent implements OnInit, OnChanges, OnDestro
   }
 
   ngOnInit(): void {
+    this.live.init(this.liveValues, this.keysFormArray, this.persistedKeys);
     this.updateFilteredControls();
     this.searchControl.valueChanges
       .pipe(takeUntil(this.destroy$))

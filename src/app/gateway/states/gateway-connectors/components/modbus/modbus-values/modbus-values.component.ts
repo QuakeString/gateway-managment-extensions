@@ -59,7 +59,7 @@ import { ModbusDataKeysPanelComponent } from '../modbus-data-keys-panel/modbus-d
 import { coerceBoolean, SharedModule } from '@shared/public-api';
 import { TbPopoverComponent } from '@shared/components/popover.component';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { openKeysSpreadsheet } from '../../../../../shared/public-api';
+import { liveValuesOfDevice, openKeysSpreadsheet } from '../../../../../shared/public-api';
 
 @Component({
   selector: 'tb-modbus-values',
@@ -93,6 +93,9 @@ export class ModbusValuesComponent implements ControlValueAccessor, Validator, O
 
   @coerceBoolean()
   @Input() hideNewFields = false;
+
+  /** Name of the device the values belong to, for its live values. */
+  @Input() deviceName = '';
 
   disabled = false;
   modbusRegisterTypes: ModbusRegisterType[] = Object.values(ModbusRegisterType) as ModbusRegisterType[];
@@ -191,6 +194,8 @@ export class ModbusValuesComponent implements ControlValueAccessor, Validator, O
       deleteKeyTitle: ModbusKeysDeleteKeyTranslationsMap.get(keysType),
       noKeysText: ModbusKeysNoKeysTextTranslationsMap.get(keysType),
       hideNewFields: this.hideNewFields,
+      // The gateway's own server (not single mode) serves values, it reads none.
+      liveValues: this.singleMode ? liveValuesOfDevice(keysType, this.deviceName) : null,
       writeHandler: this.singleMode && (keysType === ModbusValueKey.TIMESERIES || keysType === ModbusValueKey.ATTRIBUTES)
         ? createKeysWriteHandler({
           dialog: this.writeDialog,

@@ -39,6 +39,7 @@ import {
   EllipsisChipListDirective,
   ErrorTooltipIconComponent,
   HTTPMethods,
+  liveValuesOfMapping,
   noLeadTrailSpacesRegex,
   ReportStrategyComponent,
   ReportStrategyDefaultValue,
@@ -189,7 +190,8 @@ export class RestMappingDialogComponent extends DialogComponent<RestMappingDialo
         noKeysText: MappingKeysNoKeysTextTranslationsMap.get(keysType),
         withReportStrategy: this.data.withReportStrategy,
         convertorType: this.converterType,
-        connectorType: ConnectorType.REST
+        connectorType: ConnectorType.REST,
+        liveValues: liveValuesOfMapping(keysType, this.mappingFormGroup.get('converter').get('deviceInfo')?.value),
       };
       this.keysPopupClosed = false;
       this.popoverComponent = this.popoverService.displayPopover(trigger, this.renderer,

@@ -35,6 +35,7 @@ import {
   CalibrationConfig,
   IndustrialKeysPanelComponent,
   KeysWriteHandler,
+  LiveValuesSource,
   IndustrialKeysSortFieldOption,
   ReportStrategyComponent,
   calibrationColumns,
@@ -96,6 +97,8 @@ export class S7DataKeysPanelComponent implements OnInit {
   /** Set on time-series / attribute panels: tick keys and add them to
    *  RPC write or attribute updates. */
   @Input() writeHandler: KeysWriteHandler | null = null;
+  /** Whose values the spreadsheet shows beside the keys. */
+  @Input() liveValues: LiveValuesSource | null = null;
   /** S7CommPlus device: an address may be a TIA tag name, so only presence is checked. */
   @Input() symbolic = false;
   readonly persistedKeys = (): any[] => this.getFormValue();

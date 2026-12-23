@@ -359,7 +359,8 @@
         </div>
         </ng-container>
         <ng-container *ngIf="view === 'mapping'">
-        <tb-modbus-values [singleMode]="true" [hideNewFields]="data.hideNewFields" formControlName="values"></tb-modbus-values>
+        <tb-modbus-values [singleMode]="true" [hideNewFields]="data.hideNewFields"
+                          [deviceName]="slaveConfigFormGroup.get('deviceName').value" formControlName="values"></tb-modbus-values>
         </ng-container>
       </div>
     </div>

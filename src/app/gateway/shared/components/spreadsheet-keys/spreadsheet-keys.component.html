@@ -22,6 +22,13 @@
         <mat-icon>close</mat-icon>
       </button>
     </div>
+    <label *ngIf="live?.shown() && live.devices().length > 1" class="st-live-device">
+      {{ 'gateway.live-values-from' | translate }}
+      <select [value]="live.device()?.id" (change)="live.selectDevice($any($event.target).value)">
+        <option *ngFor="let device of live.devices()" [value]="device.id"
+                [selected]="device.id === live.device()?.id">{{ device.name }}</option>
+      </select>
+    </label>
     <ng-container *ngIf="writeTargets.length">
       <button *ngIf="writeTargets.includes('rpc')" type="button" mat-stroked-button color="primary" class="st-write-btn"
               [disabled]="!selectedRowControls.size" (click)="requestWrite('rpc')"
@@ -34,6 +41,17 @@
         <mat-icon>sync</mat-icon>{{ 'gateway.add-to-attribute-updates' | translate }}
       </button>
     </ng-container>
+    <button *ngIf="live?.available()"
+            type="button"
+            mat-icon-button
+            class="header-action-btn st-live-toggle"
+            [class.on]="live.shown()"
+            [attr.aria-pressed]="live.shown()"
+            (click)="live.toggle()"
+            [matTooltip]="(live.shown() ? 'gateway.live-hide' : 'gateway.live-show') | translate"
+            matTooltipPosition="above">
+      <mat-icon>sensors</mat-icon>
+    </button>
     <button type="button"
             mat-icon-button
             class="header-action-btn"
@@ -70,7 +88,7 @@
     <div class="spreadsheet-table" [style.grid-template-columns]="gridTemplateColumns">
       <!-- Header row -->
       <div class="header-cell row-number-cell" (click)="toggleSelectAll()">#</div>
-      <ng-container *ngFor="let col of columns">
+      <ng-container *ngFor="let col of shownColumns">
         <div class="header-cell"
              [class.center]="col.headerClass === 'center'"
              [class.sortable]="col.sortable"
@@ -101,7 +119,7 @@
                (mousedown)="onRowNumberMousedown(item.control, $event)"
                (click)="selectRow(item.control, $event)">{{ i + 1 }}</div>
 
-          <ng-container *ngFor="let col of columns">
+          <ng-container *ngFor="let col of shownColumns">
             <!-- Regular input -->
             <ng-container *ngIf="col.type === 'input' && !col.key.startsWith('_')">
               <div class="cell" *ngIf="isCellVisible(col, item.control); else emptyCell" [class.active]="isActiveCell(item.control, col.key)" [class.st-fill-target]="isFillTarget(i, col.key)" [attr.data-fill]="fillPreviewText(i, col.key)" (mousedown)="onCellMousedown(item.control, col, $event)">
@@ -212,6 +230,20 @@
               </div>
             </ng-container>
 
+            <!-- What SENTIENT last received for the key; read-only -->
+            <ng-container *ngIf="col.type === 'live'">
+              @let cell = live.cell(item.control);
+              @if (col.key === '_liveValue') {
+                <div class="cell st-live-cell {{ cell.style }}" [title]="cell.tip"
+                     [class.st-live-tick]="cell.changes % 2 === 1"
+                     [class.st-live-tock]="cell.changes > 0 && cell.changes % 2 === 0">
+                  <span>{{ cell.text }}</span>
+                </div>
+              } @else {
+                <div class="cell st-live-cell st-live-old" [title]="cell.updatedTip"><span>{{ cell.updated }}</span></div>
+              }
+            </ng-container>
+
             <ng-template #emptyCell>
               <div class="cell empty-cell"></div>
             </ng-template>
@@ -244,6 +276,13 @@
       <span>{{ importStatus.key | translate:importStatus.params }}</span>
       <button *ngIf="importStatus.undo" type="button" class="import-status-undo" (click)="undoFill()">{{ 'gateway.keys-fill-undo' | translate }}</button>
       <button type="button" class="import-status-close" (click)="clearImportStatus()"><mat-icon>close</mat-icon></button>
+    </span>
+    <span *ngIf="live?.shown()" class="st-live-status">
+      <span class="st-live-dot" [class.on]="live.live()"></span>
+      <span>{{ live.statusText() }}</span>
+      <span *ngIf="live.withoutValue() as count" class="st-live-missing">
+        {{ (count === 1 ? 'gateway.live-missing-one' : 'gateway.live-missing-many') | translate:{ count } }}
+      </span>
     </span>
   </div>
 

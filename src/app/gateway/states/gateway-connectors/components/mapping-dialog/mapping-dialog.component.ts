@@ -79,6 +79,7 @@ import { ErrorTooltipIconComponent } from '../../../../shared/components/error-i
 import { TbPopoverComponent } from '@shared/components/popover.component';
 import { ReportStrategyComponent } from '../../../../shared/components/report-strategy/report-strategy.component';
 import { createKeysWriteHandler } from '../../../../shared/components/add-to-write/add-to-write.handler';
+import { liveValuesOfMapping } from '../../../../shared/components/live-values/live-values.models';
 import {
   OpcUaMethodCallsPanelComponent
 } from '../opc/opc-ua-method-calls-panel/opc-ua-method-calls-panel.component';
@@ -404,6 +405,7 @@ export class MappingDialogComponent extends DialogComponent<MappingDialogCompone
         withReportStrategy: this.data.withReportStrategy,
         connectorType: this.data.mappingType === MappingType.OPCUA ? ConnectorType.OPCUA : ConnectorType.MQTT,
         convertorType: this.converterType,
+        liveValues: liveValuesOfMapping(keysType, group.get('deviceInfo')?.value),
       };
       if (this.data.mappingType === MappingType.OPCUA) {
         ctx.valueTypeKeys = Object.values(OPCUaSourceType);

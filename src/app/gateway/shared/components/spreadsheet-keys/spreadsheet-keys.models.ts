@@ -32,7 +32,8 @@ export interface SelectOption {
 export interface SpreadsheetColumnConfig {
   key: string;
   label: string;
-  type: 'input' | 'number' | 'select' | 'checkbox';
+  /** 'live' is a read-only cell of the live values, added by the sheet itself. */
+  type: 'input' | 'number' | 'select' | 'checkbox' | 'live';
   sortable?: boolean;
   options?: SelectOption[] | ((row: FormGroup) => SelectOption[]);
   width?: string;
