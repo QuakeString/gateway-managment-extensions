@@ -14,7 +14,7 @@
 /// limitations under the License.
 ///
 
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnDestroy, ViewEncapsulation } from '@angular/core';
+import { ChangeDetectionStrategy, ChangeDetectorRef, Component, Inject, OnDestroy, signal, ViewEncapsulation } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
@@ -51,7 +51,7 @@ interface Endpoint {
 }
 
 /** One server in the left-panel list. May come from a URL probe (user
- *  typed the URL in server-config) OR from an LDS/mDNS network scan. */
+ *  typed the URL in server-config) OR from a network search. */
 interface ScanServer {
   id: string;
   applicationUri: string;
@@ -73,7 +73,7 @@ export interface OpcUaScanDialogData {
   connectorName: string;
   /** If present, the dialog auto-probes this URL on open and shows its
    *  server entry in the left list. The operator can still click "Scan
-   *  network" to pull in LDS/mDNS-registered servers too. */
+   *  network" to look for other servers. */
   initialUrl?: string;
   /** Existing mapping device-node NodeIds — shown dimmed so the operator
    *  doesn't re-add what's already mapped. */
@@ -108,13 +108,19 @@ export interface OpcUaScanDialogResult {
 export class OpcUaScanDialogComponent implements OnDestroy {
 
   /** URL input lives inside the dialog now — operator can edit it, hit
-   *  Discover to (re)probe, or tap Scan network to search via LDS/mDNS.
+   *  Discover to (re)probe, or tap Scan network to search for servers.
    *  Prefilled from whatever was in the Server tab URL field when the
    *  dialog opened. */
   urlInput = new FormControl('');
 
+  /** Which addresses Scan network tries; empty for the gateway's own
+   *  networks. */
+  networkInput = new FormControl('');
+  /** What the last search covered and found, as a translation key. */
+  readonly scanSummary = signal<{ text: string; params?: Record<string, unknown> } | null>(null);
+
   probing = false;     // URL probe in flight
-  scanning = false;    // LDS/mDNS scan in flight
+  scanning = false;    // network search in flight
   warnings: string[] = [];
   globalError: string | null = null;
 
@@ -245,7 +251,7 @@ export class OpcUaScanDialogComponent implements OnDestroy {
   // ---------------------------------------------------------------------
 
   /** Probe the given URL via `opcua_scanServers` with probeUrl param — the
-   *  backend returns the same ScanServer shape as the LDS path so the UI
+   *  backend returns the same ScanServer shape as a network search so the UI
    *  only has to merge one list. Cancellable via cancelProbe(). */
   probeUrl(url: string): void {
     if (!url) return;
@@ -281,17 +287,20 @@ export class OpcUaScanDialogComponent implements OnDestroy {
     });
   }
 
-  /** Run LDS/mDNS scan and merge results into the existing server list.
-   *  Cancellable via cancelScan(). */
+  /** The gateway tries the OPC UA port on every address of a network: its
+   *  own, or the one entered. Cancellable via cancelScan(). */
   scanNetwork(): void {
     this.scanSub?.unsubscribe();
     this.scanning = true;
     this.globalError = null;
+    this.warnings = [];
+    this.scanSummary.set(null);
     this.cd.markForCheck();
 
+    const network = (this.networkInput.value || '').trim();
     this.scanSub = this.deviceService.sendTwoWayRpcCommand(this.data.gatewayDeviceId, {
       method: 'opcua_scanServers',
-      params: {},
+      params: network ? { network } : {},
       timeout: 35000,
     }).subscribe({
       next: (res: any) => {
@@ -302,7 +311,16 @@ export class OpcUaScanDialogComponent implements OnDestroy {
           this.cd.markForCheck();
           return;
         }
-        this.mergeServers(body.servers || [], body.warnings || [], 'scan');
+        // A gateway up to 4.18.6 does not try addresses, and its warnings are
+        // only about the discovery server it did ask.
+        const searched = Array.isArray(body.networks);
+        this.mergeServers(body.servers || [], searched ? body.warnings || [] : [], 'scan');
+        this.scanSummary.set(this.summaryOf(body, searched));
+        const found = new Set((body.servers || []).map((server: any) => this.serverId(server)));
+        const first = this.servers.find(server => found.has(server.id));
+        if (first && !found.has(this.selectedServerId)) {
+          this.selectServer(first);
+        }
         this.cd.markForCheck();
       },
       error: () => {
@@ -313,15 +331,36 @@ export class OpcUaScanDialogComponent implements OnDestroy {
     });
   }
 
-  /** Deduplicate by applicationUri (fallback to endpointUrl or first
-   *  discoveryUrl). Existing entries keep their selection/expansion state
-   *  — only their endpoint/objects metadata is refreshed. */
+  private summaryOf(body: any, searched: boolean): { text: string; params?: Record<string, unknown> } {
+    const count = (body.servers || []).length;
+    if (!searched) {
+      return { text: 'gateway.opc-scan.unsupported' };
+    }
+    if (!body.networks.length) {
+      return { text: 'gateway.opc-scan.no-network' };
+    }
+    const params = { networks: body.networks.join(', '), count };
+    return { text: count ? 'gateway.opc-scan.result' : 'gateway.opc-scan.nothing-found', params };
+  }
+
+  /** The same server under the same address is one entry. The application
+   *  URI alone is not enough: devices of one type often share it. */
+  private serverId(server: any): string {
+    const uri = (server.applicationUri || '').trim();
+    const address = (server.discoveryUrls?.[0] || server.endpointUrl || '')
+      .trim().toLowerCase().replace(/^opc\.tcp:\/\//, '').replace(/\/.*$/, '');
+    if (!uri && !address) return '';
+    return `${uri}|${address && !/:\d+$/.test(address) ? address + ':4840' : address}`;
+  }
+
+  /** Deduplicate by serverId. Existing entries keep their selection/expansion
+   *  state — only their endpoint/objects metadata is refreshed. */
   private mergeServers(incoming: any[], warnings: string[], origin: 'probe' | 'scan'): void {
     if (warnings?.length) {
       this.warnings = [...this.warnings, ...warnings];
     }
     for (const s of incoming) {
-      const id = (s.applicationUri || s.endpointUrl || (s.discoveryUrls && s.discoveryUrls[0]) || '').trim();
+      const id = this.serverId(s);
       if (!id) continue;
 
       const endpoints: Endpoint[] = (s.endpoints || []).length

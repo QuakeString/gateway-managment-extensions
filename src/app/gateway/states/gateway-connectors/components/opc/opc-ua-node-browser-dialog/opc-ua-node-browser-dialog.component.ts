@@ -31,6 +31,8 @@ interface BrowsedNode {
   nodeClass: string;
   hasChildren: boolean;
   dataType?: string;
+  /** Everything below, in an answer to a `recursive` browse. */
+  children?: BrowsedNode[];
 }
 
 /** Tree-node wrapper for the UI: browsedNode plus local expand/select state.
@@ -127,6 +129,8 @@ export class OpcUaNodeBrowserDialogComponent {
   collecting = false;
   fullscreen = false;
   loadError: string | null = null;
+  /** No folders at all: the rows need no room for a chevron. */
+  flat = false;
 
   /** Visible-row cap — rendering 2000 mat-rows at once freezes the
    *  browser. We render the first N matching rows and show a "Show
@@ -243,7 +247,8 @@ export class OpcUaNodeBrowserDialogComponent {
     this.cd.markForCheck();
 
     this.loadChildren(null).then(children => {
-      this.rootChildren = children.map(n => this.wrap(n, 0));
+      this.rootChildren = this.wrapAll(children, 0);
+      this.flat = this.rootChildren.every(n => !n.raw.hasChildren);
       this.loading = false;
       this.refreshing = false;
       this.rebuildDisplay();
@@ -268,7 +273,7 @@ export class OpcUaNodeBrowserDialogComponent {
       node.loading = true;
       this.rebuildDisplay();
       this.loadChildren(node.raw.nodeId).then(children => {
-        node.children = children.map(n => this.wrap(n, node.depth + 1, node));
+        node.children = this.wrapAll(children, node.depth + 1, node);
         node.loaded = true;
         node.loading = false;
         this.rebuildDisplay();
@@ -586,6 +591,32 @@ export class OpcUaNodeBrowserDialogComponent {
     return this.displayNodes.filter(n => this.isSelectable(n) && !this.isExisting(n)).length;
   }
 
+  /** With `methodsOnly` the tree holds methods and the folders that lead to
+   *  them, already open; tags cannot be called. A folder the gateway has not
+   *  read yet stays, closed. */
+  private wrapAll(nodes: BrowsedNode[], depth: number, parent?: TreeNode): TreeNode[] {
+    if (!this.data.methodsOnly) {
+      return nodes.map(n => this.wrap(n, depth, parent));
+    }
+    const out: TreeNode[] = [];
+    for (const raw of nodes) {
+      if (raw.nodeClass === 'Method') {
+        // Its children are only the descriptions of its arguments.
+        out.push(this.wrap({ ...raw, hasChildren: false }, depth, parent));
+      } else if (raw.nodeClass === 'Object' && raw.hasChildren) {
+        const node = this.wrap(raw, depth, parent);
+        if (raw.children) {
+          node.children = this.wrapAll(raw.children, depth + 1, node);
+          if (!node.children.length) continue;
+          node.loaded = true;
+          node.expanded = true;
+        }
+        out.push(node);
+      }
+    }
+    return out;
+  }
+
   private wrap(raw: BrowsedNode, depth: number, parent?: TreeNode): TreeNode {
     return {
       raw,
@@ -653,9 +684,12 @@ export class OpcUaNodeBrowserDialogComponent {
       && this.data.targetSection !== 'devices';
     const rpcBody = {
       method: 'opcua_browseNode',
-      params: useDevicePattern
-        ? { devicePattern: this.data.rootDevicePattern }
-        : (parentNodeId ? { nodeId: parentNodeId } : {}),
+      params: {
+        ...(useDevicePattern
+          ? { devicePattern: this.data.rootDevicePattern }
+          : (parentNodeId ? { nodeId: parentNodeId } : {})),
+        ...(this.data.methodsOnly && { recursive: true }),
+      },
       timeout: 15000,
     };
     return new Promise((resolve, reject) => {

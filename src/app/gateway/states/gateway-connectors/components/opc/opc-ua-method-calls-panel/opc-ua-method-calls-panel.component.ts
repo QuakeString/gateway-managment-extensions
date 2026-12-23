@@ -34,7 +34,7 @@ import { CommonModule } from '@angular/common';
 import { SharedModule } from '@shared/public-api';
 import { generateSecret } from '@core/public-api';
 import { TbPopoverComponent } from '@shared/components/popover.component';
-import { mappingValueTypesMap, MappingValueType, noLeadTrailSpacesRegex } from '../../../../../shared/public-api';
+import { mappingValueTypesMap, MappingValueType, noLeadTrailSpacesRegex, ReportStrategyDefaultValue } from '../../../../../shared/public-api';
 import {
   bitValidator,
   byteNumberValidator,
@@ -46,6 +46,7 @@ import {
   packedConfig,
   packedDataType,
   packedFields,
+  ReportStrategyComponent,
 } from '../../../../../shared/components/public-api';
 import {
   methodCallLabel,
@@ -94,16 +95,19 @@ const conditionValue = conditionValidator('output');
     ReactiveFormsModule,
     IndustrialKeysPanelComponent,
     CalibrationBlockComponent,
+    ReportStrategyComponent,
   ],
 })
 export class OpcUaMethodCallsPanelComponent implements OnInit {
 
   @Input() calls: OpcUaMethodCall[] = [];
+  @Input() withReportStrategy = true;
 
   @Output() callsApplied = new EventEmitter<OpcUaMethodCall[]>();
 
   @ViewChild(IndustrialKeysPanelComponent) shell!: IndustrialKeysPanelComponent;
 
+  readonly ReportStrategyDefaultValue = ReportStrategyDefaultValue;
   readonly units = PERIOD_UNITS;
   readonly dataTypes = PACKED_DATA_TYPES;
   readonly argumentTypes = Object.values(MappingValueType) as MappingValueType[];
@@ -212,6 +216,7 @@ export class OpcUaMethodCallsPanelComponent implements OnInit {
     const k = (key as FormGroup).getRawValue();
     const type = packedDataType(k.dataType);
     return k.kind === 'attributes'
+      || !!k.reportStrategy
       || Object.keys(k.calibration ?? {}).length > 0
       || (type?.bytes > 1 && k.byteOrder === 'little')
       || (type?.integer && k.bit !== null && k.bit !== '')
@@ -306,6 +311,7 @@ export class OpcUaMethodCallsPanelComponent implements OnInit {
       bit: [part.bit, [bitValidator]],
       length: [part.length, [byteNumberValidator]],
       calibration: [calibration],
+      reportStrategy: [key.reportStrategy ?? null],
       kind: [kind],
     });
     this.applyKeyState(group);
@@ -354,7 +360,7 @@ export class OpcUaMethodCallsPanelComponent implements OnInit {
   }
 
   private toKey(raw: any): OpcUaMethodCallKey {
-    const { output, extract, ...source } = raw.source;
+    const { output, extract, reportStrategy, ...source } = raw.source;
     CALIBRATION_FIELDS.forEach(f => delete source[f]);
     const part = packedConfig(raw);
     return {
@@ -363,6 +369,7 @@ export class OpcUaMethodCallsPanelComponent implements OnInit {
       ...(Number(raw.output) && { output: Number(raw.output) }),
       ...(part && { extract: part }),
       ...raw.calibration,
+      ...(raw.reportStrategy && { reportStrategy: raw.reportStrategy }),
     };
   }
 }

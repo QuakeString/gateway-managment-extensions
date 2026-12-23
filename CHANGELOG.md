@@ -13,6 +13,11 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Added
+- OPC UA **Discover**: **Network to scan**. Scan network searches the networks
+  the gateway is in, or the one entered (`192.168.1.0/24`, `192.168.1.10-50`),
+  says what was searched and selects the server it found. Needs the Sentient
+  Gateway release after 4.18.6; an older gateway is named as the reason.
+- OPC UA **Scheduled method calls**: a report strategy for each key.
 - OPC UA time series and attributes: **Part of a packed value**. One node that
   holds several values in a list of bytes, such as an IO-Link sensor's process
   data, can feed a key for each of them: data type, byte offset, byte order,
@@ -27,6 +32,15 @@ Sentient Gateway new enough to support them (named in the entry).
   given value. Needs the Sentient Gateway release after 4.18.5.
 
 ### Fixed
+- OPC UA server: the security policy **None** could not be chosen, showed as an
+  empty field, and was not taken over from **Discover**.
+- OPC UA **Browse server** for scheduled method calls listed tags that cannot
+  be called. It now lists only the methods, already opened, and says where to
+  add a tag. In every browse window a node without children lines up with its
+  neighbours.
+- The Data mapping window changed its width while scrolling, and the first key
+  name of a list could be cut off.
+- OPC UA **Discover** showed two devices of the same type as one server.
 - Key editors of every connector: in a browser window under about 690 px high
   the Cancel and Apply buttons were below the screen. On a phone the key name
   was covered by the other columns, and the mapping window was wider than the

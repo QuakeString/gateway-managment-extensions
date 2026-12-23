@@ -219,6 +219,12 @@
                     </div>
                   }
                   <tb-calibration-block formControlName="calibration"/>
+                  @if (withReportStrategy) {
+                    <tb-report-strategy class="stroked tb-form-panel"
+                                        formControlName="reportStrategy"
+                                        [defaultValue]="ReportStrategyDefaultValue.Key"
+                                        [isExpansionMode]="true"/>
+                  }
                 </div>
               }
             </ng-container>

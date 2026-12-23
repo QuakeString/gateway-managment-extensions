@@ -55,6 +55,19 @@
         Discover
       </button>
 
+      <mat-form-field appearance="outline" class="network-field"
+                      subscriptSizing="dynamic" floatLabel="always">
+        <mat-label>{{ 'gateway.opc-scan.network' | translate }}</mat-label>
+        <input matInput
+               [formControl]="networkInput"
+               placeholder="{{ 'gateway.opc-scan.network-placeholder' | translate }}"
+               (keyup.enter)="scanNetwork()">
+        <mat-icon matSuffix
+                  class="network-help"
+                  [matTooltip]="'gateway.opc-scan.network-hint' | translate"
+                  matTooltipPosition="above">info</mat-icon>
+      </mat-form-field>
+
       <button mat-stroked-button
               type="button"
               class="action-btn"
@@ -73,7 +86,7 @@
     <div class="status-row" [class.status-row--visible]="probing || scanning || !!globalError">
       <ng-container *ngIf="probing || scanning">
         <mat-spinner diameter="16"></mat-spinner>
-        <span class="status-text">{{ probing ? 'Probing ' + (urlInput.value || '') : 'Scanning LDS / mDNS…' }}</span>
+        <span class="status-text">{{ probing ? 'Probing ' + (urlInput.value || '') : ('gateway.opc-scan.searching' | translate) }}</span>
       </ng-container>
       <ng-container *ngIf="!probing && !scanning && globalError">
         <mat-icon class="status-error-icon">error_outline</mat-icon>
@@ -100,10 +113,14 @@
           <span class="counts" *ngIf="servers.length > 0">{{ servers.length }}</span>
         </div>
 
-        <div *ngIf="!probing && !scanning && servers.length === 0" class="panel-empty">
+        <div *ngIf="!probing && !scanning && servers.length === 0 && !scanSummary()" class="panel-empty">
           <mat-icon>info</mat-icon>
           <span>Enter a URL and hit Discover, or tap Scan network.</span>
         </div>
+
+        @if (scanSummary(); as summary) {
+          <div class="scan-summary">{{ summary.text | translate: summary.params }}</div>
+        }
 
         <div class="server-list">
           <div class="server-card"
@@ -116,7 +133,7 @@
               <div class="server-endpoint">{{ server.endpointUrl || server.discoveryUrls?.[0] || '(no endpoint)' }}</div>
             </div>
             <span class="origin-badge" [class.origin-scan]="server.origin === 'scan'">
-              {{ server.origin === 'scan' ? 'LDS' : 'URL' }}
+              {{ server.origin === 'scan' ? ('gateway.opc-scan.found' | translate) : 'URL' }}
             </span>
           </div>
         </div>

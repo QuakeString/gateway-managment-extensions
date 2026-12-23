@@ -2044,6 +2044,17 @@
       "scan-unsupported": "This gateway cannot search a serial port. Update the gateway to use auto detect.",
       "filled-note": "Filled in from auto detect. Check the values before you save."
     },
+    "opc-scan": {
+      "network": "Network to scan",
+      "network-placeholder": "Gateway's own network",
+      "network-hint": "Empty: the networks the gateway is in. A gateway in Docker sees only the container network, so enter yours, such as 192.168.1.0/24 or 192.168.1.10-50. Up to 1024 addresses, port 4840.",
+      "searching": "Searching the network. This takes a few seconds.",
+      "found": "Found",
+      "result": "Searched {{networks}}. OPC UA servers found: {{count}}.",
+      "nothing-found": "No OPC UA server found in {{networks}}. If the device is in another network, enter it under Network to scan. A server on another port than 4840 needs its URL.",
+      "no-network": "The gateway has no network of its own to search. Enter one under Network to scan.",
+      "unsupported": "This gateway cannot search a network yet. Update it to a release after 4.18.6, or enter the server's URL."
+    },
     "packed": {
       "title": "Part of a packed value",
       "hint": "For a node that holds several values in one list of bytes, such as an IO-Link sensor's process data. Pick the bytes this key reads; the node can be used by any number of keys.",
@@ -2068,6 +2079,8 @@
       "write-blocked": "Part of a packed value can't be written"
     },
     "method-calls": {
+      "browse-hint": "Tick the methods to call on a schedule. To store the value of a tag, use the browse button of Time series or Attributes.",
+      "browse-none": "This device has no methods to call. To store the value of a tag, use the browse button of Time series or Attributes.",
       "title": "Scheduled method calls",
       "add": "Add method call",
       "delete": "Delete method call",

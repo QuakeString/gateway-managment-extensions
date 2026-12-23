@@ -86,6 +86,7 @@ export class EllipsisChipListDirective implements OnDestroy {
     if (this.chipsValue.length > 1) {
       const ellipsisText = this.el.nativeElement.querySelector('.ellipsis-text');
       this.renderer.setStyle(ellipsisChip, 'display', 'inline-flex');
+      this.renderer.setStyle(ellipsisChip, 'flex-shrink', '0');
       ellipsisText.innerHTML = this.translate.instant('gateway.ellipsis-chips-text',
         {count: (this.chipsValue.length)});
 
@@ -95,6 +96,8 @@ export class EllipsisChipListDirective implements OnDestroy {
 
       chipNodes.forEach((chip) => {
         this.renderer.setStyle(chip, 'display', 'inline-flex');
+        // Its own width, not what is left beside the chips not measured yet.
+        this.renderer.setStyle(chip, 'flex-shrink', '0');
         const textLabelContainer = chip.querySelector('.mdc-evolution-chip__text-label');
 
         this.applyMaxChipTextWidth(textLabelContainer, availableWidth * this.tbEllipsisChipShare);

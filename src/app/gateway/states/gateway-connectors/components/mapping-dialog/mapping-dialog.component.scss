@@ -19,7 +19,10 @@
   height: 100%;
 
   .key-mapping {
-    max-width: 900px;
+    // Not as wide as the content: the lists of keys are measured, and
+    // shortened, when they come into view, which changed the dialog's size.
+    width: 800px;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
 
@@ -36,11 +39,17 @@
     height: 670px;
   }
 
+  // What the title leaves of the row, whatever the chips need: the list is
+  // measured to decide how many of them fit.
   .ellipsis-chips-container {
+    flex: 1 1 0;
+    min-width: 0;
     max-width: 70%;
 
+    mat-chip-listbox { min-width: 0; }
+
     // Names that differ in their last digits: room to show them whole.
-    &.st-wide-chips { width: 74%; max-width: 74%; }
+    &.st-wide-chips { max-width: 74%; }
   }
 }
 
