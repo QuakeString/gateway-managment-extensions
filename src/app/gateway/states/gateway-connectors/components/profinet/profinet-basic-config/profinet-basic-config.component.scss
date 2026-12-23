@@ -21,5 +21,10 @@
   .mat-mdc-tab-group, .mat-mdc-tab-body-wrapper {
     height: 100%;
   }
+
+  // Long names go on a second line instead of being cut off.
+  .tb-form-row .fixed-title-width {
+    white-space: normal;
+  }
 }
 

@@ -26,17 +26,11 @@
         </div>
         <div class="tb-form-row column-xs">
           <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.profinet.interface' | translate }}">{{ 'gateway.profinet-interface' | translate }}</div>
-          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
-            <input matInput formControlName="interface" placeholder="enp3s0"/>
-            <mat-icon matSuffix
-                      matTooltipPosition="above"
-                      matTooltipClass="tb-error-tooltip"
-                      [matTooltip]="'gateway.profinet-interface-required' | translate"
-                      *ngIf="basicFormGroup.get('interface').invalid && basicFormGroup.get('interface').touched"
-                      class="tb-error">
-              warning
-            </mat-icon>
-          </mat-form-field>
+          <st-network-interface-field class="tb-flex no-gap"
+                                     [control]="$any(basicFormGroup.get('interface'))"
+                                     [gatewayDeviceId]="gatewayDeviceId"
+                                     placeholder="enp3s0"
+                                     [requiredText]="'gateway.profinet-interface-required' | translate"/>
         </div>
         <ng-container formGroupName="controller">
           <div class="tb-form-row column-xs">

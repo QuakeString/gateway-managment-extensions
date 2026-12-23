@@ -31,6 +31,7 @@ import {
 } from '../profinet-scan-dialog/profinet-scan-dialog.component';
 import { GatewayConnectorBasicConfigDirective } from '../../../abstract/public-api';
 import { ProfinetDevicesTableComponent } from '../profinet-devices-table/profinet-devices-table.component';
+import { NetworkInterfaceFieldComponent } from '../../../../../shared/components/network-interface-field/network-interface-field.component';
 
 const NOT_BLANK: ValidatorFn[] = [Validators.required, Validators.pattern(/\S/)];
 
@@ -58,7 +59,7 @@ const NOT_BLANK: ValidatorFn[] = [Validators.required, Validators.pattern(/\S/)]
     },
   ],
   standalone: true,
-  imports: [CommonModule, SharedModule, ProfinetDevicesTableComponent],
+  imports: [CommonModule, SharedModule, ProfinetDevicesTableComponent, NetworkInterfaceFieldComponent],
 })
 export class ProfinetBasicConfigComponent extends GatewayConnectorBasicConfigDirective<ProfinetBasicConfig, ProfinetBasicConfig> {
 

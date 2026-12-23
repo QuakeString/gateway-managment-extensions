@@ -59,15 +59,12 @@ export abstract class GatewayConnectorVersionMappingUtil {
     }
   }
 
+  /** A number that orders versions: 4.19.0 comes after 4.8.0. 0 when there is none. */
   static parseVersion(version: string | number): number {
-    if (isNumber(version)) return version as number;
+    if (!isNumber(version) && !isString(version)) return 0;
 
-    if (isString(version)) {
-      const [major, minor = '0', patch = '0'] = (version as string).split('.');
-      return parseFloat(`${major}.${minor}${patch.slice(0, 1)}`);
-    }
-
-    return 0;
+    const [major, minor = 0, patch = 0] = `${version}`.split('.').map(part => parseInt(part, 10));
+    return major * 1_000_000 + minor * 1_000 + (patch || 0);
   }
 
   static cleanUpConfigBaseInfo(config: ConnectorBaseConfig): ConnectorBaseConfig {

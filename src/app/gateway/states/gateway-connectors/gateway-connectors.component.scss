@@ -124,6 +124,11 @@
       position: absolute;
     }
 
+    .st-save-hint {
+      font-size: 13px;
+      color: var(--st-status-warn, #d84315);
+    }
+
     .tb-form-row {
       .fixed-title-width {
         min-width: 120px;

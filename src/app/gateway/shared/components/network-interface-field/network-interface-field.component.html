@@ -1,0 +1,113 @@
+<!--
+
+    Copyright © 2016-2025 The SENTIENT Authors
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+
+-->
+<div class="st-network-interface-origin" cdkOverlayOrigin #origin="cdkOverlayOrigin" #field>
+  <mat-form-field class="tb-flex no-gap fill-width" appearance="outline" subscriptSizing="dynamic">
+    <input matInput #inputEl
+           name="value"
+           autocomplete="off"
+           role="combobox"
+           aria-autocomplete="list"
+           [attr.aria-expanded]="open()"
+           [formControl]="control()"
+           [placeholder]="placeholder()"
+           (focus)="show()"
+           (click)="show()"
+           (input)="onInput()"
+           (keydown)="onKey($event)"
+           (blur)="hide()"/>
+    @if (control().invalid && control().touched) {
+      <mat-icon matSuffix
+                matTooltipPosition="above"
+                matTooltipClass="tb-error-tooltip"
+                [matTooltip]="requiredText()"
+                class="tb-error">
+        warning
+      </mat-icon>
+    }
+    <button mat-icon-button matSuffix type="button"
+            class="st-network-interface-toggle"
+            [attr.aria-label]="'gateway.network-interface.show' | translate"
+            [disabled]="control().disabled"
+            (mousedown)="toggle($event)">
+      <mat-icon>{{ open() ? 'arrow_drop_up' : 'arrow_drop_down' }}</mat-icon>
+    </button>
+  </mat-form-field>
+</div>
+
+<ng-template cdkConnectedOverlay
+             [cdkConnectedOverlayOrigin]="origin"
+             [cdkConnectedOverlayOpen]="open()"
+             [cdkConnectedOverlayWidth]="width()"
+             [cdkConnectedOverlayPositions]="positions"
+             (overlayOutsideClick)="hide()"
+             (detach)="hide()">
+  <div class="st-serial-port-panel" role="listbox" (mousedown)="$event.preventDefault()">
+    <div class="st-serial-port-head">
+      <span class="st-serial-port-title">{{ 'gateway.network-interface.title' | translate }}</span>
+      <button mat-icon-button type="button" class="st-serial-small-btn"
+              [matTooltip]="'gateway.network-interface.refresh' | translate"
+              [attr.aria-label]="'gateway.network-interface.refresh' | translate"
+              [disabled]="loading()"
+              (mousedown)="refresh($event)">
+        <mat-icon>refresh</mat-icon>
+      </button>
+    </div>
+    @if (loading()) {
+      <mat-progress-bar mode="indeterminate"></mat-progress-bar>
+    }
+    @if (!answer() && loading()) {
+      <div class="st-serial-port-note">{{ 'gateway.network-interface.looking' | translate }}</div>
+    }
+    @if (problem(); as reason) {
+      <div class="st-serial-port-note">{{ 'gateway.network-interface.' + reason | translate }}</div>
+    }
+    <div class="st-serial-port-list">
+      @for (row of rows(); track row.nic.name; let i = $index) {
+        <button type="button" role="option" class="st-serial-port-opt"
+                [class.st-active]="i === active()"
+                [class.st-current]="row.nic.name === value().trim()"
+                [attr.aria-selected]="row.nic.name === value().trim()"
+                (mousedown)="$event.preventDefault()"
+                (click)="pick(row.nic)">
+          <span class="st-serial-port-icon" aria-hidden="true">
+            <mat-icon>{{ row.icon }}</mat-icon>
+          </span>
+          <span class="st-serial-port-text">
+            <span class="st-serial-port-line">
+              <span class="st-serial-port-path">{{ row.nic.name }}</span>
+            </span>
+            <span class="st-serial-port-desc" [title]="row.desc">{{ row.desc }}</span>
+          </span>
+          @if (row.nic.link !== undefined) {
+            <span class="st-serial-chip" [class.st-good]="row.nic.link" [class.st-muted]="!row.nic.link">
+              {{ (row.nic.link ? 'gateway.network-interface.link' : 'gateway.network-interface.no-link') | translate }}
+            </span>
+          }
+        </button>
+      }
+    </div>
+    @if (noMatch()) {
+      <div class="st-serial-port-note">{{ 'gateway.network-interface.no-match' | translate }}</div>
+    }
+    @if (isolated()) {
+      <div class="st-serial-port-foot">{{ 'gateway.network-interface.docker-isolated' | translate }}</div>
+    } @else if (answer() && !answer().interfaces.length) {
+      <div class="st-serial-port-note">{{ 'gateway.network-interface.empty' | translate }}</div>
+    }
+  </div>
+</ng-template>

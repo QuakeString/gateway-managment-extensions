@@ -13,6 +13,9 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Added
+- PROFINET and EtherCAT: the **Interface** field lists the gateway's network
+  interfaces with their address and whether a cable is connected. Typing a name
+  still works. Needs the Sentient Gateway release after 4.19.0.
 - PROFINET **Import GSDML**: devices whose modules take different submodules,
   such as an IO-Link master (SICK SIG300). Each port is listed with the
   submodules it can hold; the keys are named after the port. **Send the
@@ -43,6 +46,12 @@ Sentient Gateway new enough to support them (named in the entry).
   given value. Needs the Sentient Gateway release after 4.18.5.
 
 ### Fixed
+- Gateway versions from 4.10 were taken for older than 4.3: with 4.19 a new
+  PROFINET or DNP3 connector with **Use defaults** came up empty, and with 4.10
+  to 4.18 PROFINET, DNP3 and settings that need 4.3 or later were not offered.
+- A connector that cannot be saved yet says why beside **Save**.
+- Key sheet, every connector: **Add key**, **Cancel** and **Apply** stay at the
+  bottom of the window, and only the table scrolls.
 - OPC UA server: the security policy **None** could not be chosen, showed as an
   empty field, and was not taken over from **Discover**.
 - OPC UA **Browse server** for scheduled method calls listed tags that cannot
