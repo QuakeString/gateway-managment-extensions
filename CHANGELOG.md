@@ -26,6 +26,11 @@ Sentient Gateway new enough to support them (named in the entry).
   **Select as on the device** goes back to the report. If the ports are
   already set up on the device, their settings are kept. Needs the Sentient
   Gateway release after 4.19.0.
+- PROFINET, an IO-Link master's device: **Sensors on the ports** in the data
+  mapping. **Import IODD** reads the sensor's own description file (the ZIP as
+  downloaded) and adds one key for each value the sensor sends, named, in place
+  of the port's raw bytes. It says so when the file is for another sensor than
+  the one the device reports.
 - IO-Link Master: **Use for asset health** in the window of a vibration sensor.
   It says which values are the vibration and the temperature, and how often
   the raw waveform is recorded (SICK MPB10). The list shows the machine and

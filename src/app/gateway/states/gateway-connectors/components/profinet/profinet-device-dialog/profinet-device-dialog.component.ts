@@ -21,6 +21,7 @@ import {
   Inject,
   OnDestroy,
   inject,
+  computed,
   signal,
 } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
@@ -35,6 +36,7 @@ import { TranslateService } from '@ngx-translate/core';
 import { AppState, DeviceService } from '@core/public-api';
 import { Router } from '@angular/router';
 import { Subscription } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DeviceProfileNameAutocompleteComponent, } from '../../../../../shared/public-api';
 import {
   PROFINET_DEFAULT_POLL_PERIOD_MS,
@@ -68,6 +70,7 @@ import {
   pluggedModule,
   subslotsOf,
 } from '../profinet-gsdml';
+import { IoLinkPort, ProfinetSensorImportComponent, SensorKeys } from '../profinet-sensor-import/profinet-sensor-import.component';
 import {
   ProfinetScanDialogComponent,
   ProfinetScanDialogData,
@@ -149,6 +152,7 @@ import { DataMappingComponent, DataMappingPanel, DataMappingRow } from '../../..
     CommonModule,
     SharedModule,
     DeviceProfileNameAutocompleteComponent,
+    ProfinetSensorImportComponent,
   ],
 })
 export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDeviceDialogComponent, ProfinetDeviceConfig> implements OnDestroy {
@@ -204,6 +208,10 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     rpc: [[] as ProfinetRpcConfig[]],
   }, { validators: [(group: AbstractControl) => this.addressValid(group)] });
 
+  /** The form's modules and time series, for what is computed from them. */
+  private readonly modulesNow = signal<ProfinetModuleConfig[]>([]);
+  readonly timeseriesNow = signal<ProfinetKey[]>([]);
+
   private gsdmlMeta: { file?: string; dap?: string } | undefined;
   /** The device's diagnosis texts, from its GSDML: kept as they came. */
   private diagnosisTexts: Pick<ProfinetDeviceConfig, 'channelDiagnosis' | 'unitDiagnosis'> = {};
@@ -250,6 +258,12 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
       this.gsdmlMeta = device.gsdml;
       this.diagnosisTexts = { channelDiagnosis: device.channelDiagnosis, unitDiagnosis: device.unitDiagnosis };
     }
+    this.modulesNow.set(this.modules);
+    this.timeseriesNow.set((this.deviceForm.get('timeseries').value ?? []) as ProfinetKey[]);
+    this.deviceForm.get('modules').valueChanges.pipe(takeUntilDestroyed())
+      .subscribe(modules => this.modulesNow.set(modules ?? []));
+    this.deviceForm.get('timeseries').valueChanges.pipe(takeUntilDestroyed())
+      .subscribe(keys => this.timeseriesNow.set(keys ?? []));
   }
 
   get modules(): ProfinetModuleConfig[] {
@@ -715,6 +729,37 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     this.diagnosisTexts = diagnosisConfig(imp.doc);
     this.gsdmlImport = null;
     this.cdr.markForCheck();
+  }
+
+  // ── The sensors on an IO-Link master's ports ───────────────────────────
+
+  /** The ports with data, for naming their sensors' values by an IODD. */
+  readonly ioLinkPorts = computed<IoLinkPort[]>(() => {
+    const reported = this.report()?.submodules ?? [];
+    return this.modulesNow().filter(m => Number(m.api) === IOLINK_API).flatMap(m => m.submodules
+      .map(s => ({ s, subslot: subslotNumber(s.subslot) }))
+      // Subslot 1 is the master itself; its ports follow.
+      .filter(({ s, subslot }) => subslot > 1 && s.inputLength > 0)
+      .map(({ s, subslot }) => ({
+        slot: m.slot,
+        subslot,
+        inputLength: s.inputLength,
+        name: s.name || `${m.slot}/${subslot}`,
+        sensor: reported.find(r => r.slot === m.slot && r.subslot === subslot)?.orderId,
+      })));
+  });
+
+  onSensorFile(): void {
+    if (!this.report()) {
+      this.readReport();
+    }
+  }
+
+  onSensorKeys({ add, remove }: SensorKeys): void {
+    const control = this.deviceForm.get('timeseries');
+    const kept = (control.value as ProfinetKey[]).filter(k => !remove.includes(k));
+    control.setValue([...kept, ...add]);
+    control.markAsDirty();
   }
 
   // ── Keys ───────────────────────────────────────────────────────────────
