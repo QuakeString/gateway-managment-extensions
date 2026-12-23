@@ -22,9 +22,10 @@
     height: 100%;
   }
 
-  // Long names go on a second line instead of being cut off.
+  // Long names go on a second line instead of being cut off; the connectors
+  // page's own rule for these labels is the more specific one.
   .tb-form-row .fixed-title-width {
-    white-space: normal;
+    white-space: normal !important;
   }
 }
 
