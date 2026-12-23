@@ -294,8 +294,11 @@ export function ioddSuggestParameterKey(parameter: IoddParameter, value: IoddVal
     .replace(/\(\s*current\s*\)/i, '')
     .replace(/\(\s*(max|min)imum since reset\s*\)/i, '$1')
     .replace(/\bfct\./i, 'factor');
-  return keyOf(value.name.startsWith(parameter.name) ? name + value.name.slice(parameter.name.length) : `${name} ${value.name}`)
-    .replace(/(^|_)(max|min)imum(?=_|$)/g, '$1$2');
+  const own = value.name.startsWith(parameter.name)
+    ? name + value.name.slice(parameter.name.length)
+    // `Temperature` with `Max. temperature all time` says it once.
+    : `${name} ${value.name.toLowerCase().replace(name.trim().toLowerCase(), '')}`;
+  return keyOf(own).replace(/(^|_)(max|min)imum(?=_|$)/g, '$1$2');
 }
 
 /** The schedule entry that reads these values of a parameter. */
