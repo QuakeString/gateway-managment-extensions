@@ -89,6 +89,7 @@ import { AdsBasicConfigComponent, AdsLegacyBasicConfigComponent } from './compon
 import { FinsBasicConfigComponent, FinsLegacyBasicConfigComponent } from './components/fins/public-api';
 import { FocasBasicConfigComponent, FocasLegacyBasicConfigComponent } from './components/focas/public-api';
 import { Dnp3BasicConfigComponent } from './components/dnp3/public-api';
+import { IoLinkBasicConfigComponent } from './components/iolink/public-api';
 import { ProfinetBasicConfigComponent } from './components/profinet/public-api';
 import { McProtocolBasicConfigComponent, McProtocolLegacyBasicConfigComponent } from './components/mcprotocol/public-api';
 import { EtherCatBasicConfigComponent, EtherCatLegacyBasicConfigComponent } from './components/ethercat/public-api';
@@ -137,6 +138,7 @@ export class ForceErrorStateMatcher implements ErrorStateMatcher {
     FocasLegacyBasicConfigComponent,
     Dnp3BasicConfigComponent,
     ProfinetBasicConfigComponent,
+    IoLinkBasicConfigComponent,
     McProtocolBasicConfigComponent,
     McProtocolLegacyBasicConfigComponent,
     EtherCatBasicConfigComponent,
@@ -171,6 +173,7 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
     ConnectorType.FOCAS,
     ConnectorType.DNP3,
     ConnectorType.PROFINET,
+    ConnectorType.IOLINK,
     ConnectorType.MCPROTOCOL,
     ConnectorType.ETHERNET_IP,
     ConnectorType.IEC61850,
