@@ -13,6 +13,12 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Added
+- IO-Link Master: **Use for asset health** in the window of a vibration sensor.
+  It says which values are the vibration and the temperature, and how often
+  the raw waveform is recorded (SICK MPB10). The list shows the machine and
+  position of such a sensor, or **Place on a machine**, which opens SENTIENT's
+  own window. Needs SENTIENT after 4.4.3.27; waveforms need the Sentient
+  Gateway release after 4.19.0.
 - OPC UA **Discover**: **Network to scan**. Scan network searches the networks
   the gateway is in, or the one entered (`192.168.1.0/24`, `192.168.1.10-50`),
   says what was searched and selects the server it found. Needs the Sentient

@@ -52,6 +52,8 @@ export interface IoLinkDeviceConfig {
   attributes: IoLinkKey[];
   attributeUpdates: IoLinkKey[];
   rpc?: unknown[];
+  /** Records the raw vibration waveform; 0 = only on request. */
+  waveform?: { periodMinutes: number };
   [other: string]: unknown;
 }
 
@@ -81,6 +83,8 @@ export interface IoLinkPort {
   firmwareRevision?: string;
   /** Whether the master has the sensor's description (IODD). */
   hasDescription?: boolean;
+  /** Whether the gateway can record the sensor's vibration waveform. */
+  hasWaveform?: boolean;
   values?: IoLinkValue[];
   error?: string;
 }
@@ -100,6 +104,21 @@ export interface IoLinkGateway {
 
 export const IOLINK_DEFAULT_POLL_PERIOD = 1000;
 export const IOLINK_DEFAULT_PARAMETER_PERIOD = 10000;
+
+export const IOLINK_DEFAULT_WAVEFORM_PERIOD = 60;
+
+/** What Asset Health reads from a vibration sensor, by the keys it knows. */
+export const IOLINK_HEALTH_VALUES: { key: string; label: string; unit: string; name: RegExp }[] = [
+  { key: 'x_rms_vel', label: 'gateway.iolink-vibration-x', unit: 'mm/s', name: /\bv ?rms\b.*\bx\b/i },
+  { key: 'y_rms_vel', label: 'gateway.iolink-vibration-y', unit: 'mm/s', name: /\bv ?rms\b.*\by\b/i },
+  { key: 'z_rms_vel', label: 'gateway.iolink-vibration-z', unit: 'mm/s', name: /\bv ?rms\b.*\bz\b/i },
+  { key: 'temperature', label: 'gateway.iolink-temperature', unit: '°C', name: /\btemp(erature)?\b/i },
+];
+
+/** Whether the sensor is set up for Asset Health. */
+export function iolinkForHealth(device: IoLinkDeviceConfig | undefined): boolean {
+  return !!device && (!!device.waveform || (device.timeseries ?? []).some(k => /^[xyz]_rms_vel$/.test(k.tag)));
+}
 
 /** One call to the connector. A refusal arrives as an `Error` in its words. */
 export function iolinkCall<T>(deviceService: DeviceService, gateway: IoLinkGateway, method: string, params: object = {}): Observable<T> {

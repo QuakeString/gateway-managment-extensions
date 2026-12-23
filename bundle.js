@@ -36,6 +36,9 @@ const entry = path.join(root, 'dist', 'gateway-extension', 'fesm2022', entryName
 const systemDir = path.join(root, 'dist', 'gateway-extension', 'system');
 const modulesMapFile = path.join(root, 'node_modules', 'sentient-ui-types', 'src', 'app', 'modules', 'common', 'modules-map.ts');
 
+// Modules the UI provides that the pinned types release does not know yet.
+const newExternals = ['@home/components/widget/lib/condition-monitoring/add-machine-dialog.component'];
+
 function externalModuleIds() {
   const data = fs.readFileSync(modulesMapFile, 'utf8');
   const match = /private modulesMap: {\[key: string\]: any} = {([^;]*)};/gsm.exec(data);
@@ -48,7 +51,7 @@ function externalModuleIds() {
 }
 
 async function bundle() {
-  const externals = new Set(externalModuleIds());
+  const externals = new Set([...externalModuleIds(), ...newExternals]);
   const build = await rollup({
     context: 'this',
     input: entry,

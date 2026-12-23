@@ -30,12 +30,15 @@ import { DeviceProfileNameAutocompleteComponent } from '../../../../../shared/pu
 import {
   IOLINK_DEFAULT_PARAMETER_PERIOD,
   IOLINK_DEFAULT_POLL_PERIOD,
+  IOLINK_DEFAULT_WAVEFORM_PERIOD,
+  IOLINK_HEALTH_VALUES,
   IoLinkDeviceConfig,
   IoLinkGateway,
   IoLinkKey,
   IoLinkPort,
   IoLinkValue,
   iolinkCall,
+  iolinkForHealth,
   iolinkFormatValue,
   iolinkIsSpare,
   iolinkSortValues,
@@ -97,11 +100,35 @@ export class IoLinkSensorDialogComponent extends DialogComponent<IoLinkSensorDia
   readonly pollPeriod: FormControl<number>;
   readonly parameterPeriod: FormControl<number>;
 
+  /** Minutes between two waveforms; only for a sensor that has one. */
+  readonly waveformPeriod: FormControl<number>;
+
   readonly rows = signal<ValueRow[]>([]);
   readonly values = computed(() => this.rows().filter(r => !r.setting));
   readonly settings = computed(() => this.rows().filter(r => r.setting));
   readonly someOn = computed(() => this.values().some(r => r.on));
   readonly allOn = computed(() => this.values().every(r => r.on));
+  readonly healthValues = IOLINK_HEALTH_VALUES;
+  readonly hasWaveform: boolean;
+  readonly health = signal(false);
+  /** The address each Asset Health key is read from. */
+  readonly healthFrom = signal<Record<string, string>>({});
+  /** Offered for a vibration sensor, and where it was turned on before. */
+  readonly healthOffered = computed(() => !this.isInput
+    && (this.hasWaveform || this.health() || this.values().some(r => IOLINK_HEALTH_VALUES[0].name.test(r.label))));
+  /** The measurements; the ones in use also while the sensor cannot be asked. */
+  readonly healthChoices = computed(() => {
+    const choices = new Map<string, string>();
+    for (const row of this.values().filter(r => r.live !== 'On' && r.live !== 'Off')) {
+      choices.set(row.address, row.live ? `${row.label} (${row.live})` : row.label);
+    }
+    for (const address of Object.values(this.healthFrom()).filter(a => a && !choices.has(a))) {
+      choices.set(address, this.addressLabel(address));
+    }
+    return [...choices].map(([address, label]) => ({ address, label }));
+  });
+  readonly healthMissing = computed(() => this.health() && !this.hasWaveform
+    && !IOLINK_HEALTH_VALUES.some(v => v.key !== 'temperature' && this.healthFrom()[v.key]));
   readonly problems = computed(() => this.findProblems(this.rows()));
   readonly anyProblem = computed(() => this.problems().size > 0);
 
@@ -113,6 +140,10 @@ export class IoLinkSensorDialogComponent extends DialogComponent<IoLinkSensorDia
 
   private nextId = 0;
   private refresh: ReturnType<typeof setTimeout>;
+  /** The Asset Health keys as they were saved. */
+  private readonly savedHealth = new Map<string, IoLinkKey>();
+  /** Rows the Asset Health switch took out of the list below it. */
+  private untickedByHealth: number[] = [];
   /** The keys the dialog cannot show, kept as they were. */
   private readonly otherUpdates: IoLinkKey[];
 
@@ -153,6 +184,18 @@ export class IoLinkSensorDialogComponent extends DialogComponent<IoLinkSensorDia
       nonNullable: true, validators: [Validators.required, Validators.min(1000)],
     });
 
+    this.hasWaveform = !!found?.hasWaveform || !!device?.waveform;
+    this.waveformPeriod = new FormControl(device?.waveform?.periodMinutes ?? IOLINK_DEFAULT_WAVEFORM_PERIOD, {
+      nonNullable: true, validators: [Validators.required, Validators.min(0)],
+    });
+    if (iolinkForHealth(device)) {
+      this.health.set(true);
+      for (const key of (device.timeseries ?? []).filter(k => IOLINK_HEALTH_VALUES.some(v => v.key === k.tag))) {
+        this.savedHealth.set(key.tag, key);
+      }
+      this.healthFrom.set(Object.fromEntries([...this.savedHealth].map(([tag, key]) => [tag, key.address])));
+    }
+
     const updates = [...device?.attributeUpdates ?? []];
     const saved = (keys: IoLinkKey[], as: ValueRow['as']): ValueRow[] => (keys ?? []).map((key) => {
       const setting = as === 'attributes' && key.address.startsWith('param:');
@@ -170,7 +213,7 @@ export class IoLinkSensorDialogComponent extends DialogComponent<IoLinkSensorDia
         savedUpdate: update >= 0 ? updates.splice(update, 1)[0] : undefined,
       });
     });
-    this.rows.set([...saved(device?.timeseries, 'timeseries'), ...saved(device?.attributes, 'attributes')]);
+    this.rows.set([...saved((device?.timeseries ?? []).filter(k => this.savedHealth.get(k.tag) !== k), 'timeseries'), ...saved(device?.attributes, 'attributes')]);
     this.otherUpdates = updates;
     destroyRef.onDestroy(() => clearTimeout(this.refresh));
   }
@@ -185,6 +228,33 @@ export class IoLinkSensorDialogComponent extends DialogComponent<IoLinkSensorDia
 
   patch(row: ValueRow, change: Partial<ValueRow>): void {
     this.rows.update(rows => rows.map(r => r.id === row.id ? { ...r, ...change } : r));
+  }
+
+  /**
+   * The values Asset Health reads go out under its own keys. For a sensor
+   * that is set up for the first time they are not sent a second time.
+   */
+  setHealth(on: boolean): void {
+    this.health.set(on);
+    if (!on) {
+      this.rows.update(rows => rows.map(r => this.untickedByHealth.includes(r.id) ? { ...r, on: true } : r));
+      this.untickedByHealth = [];
+      return;
+    }
+    const from = { ...this.healthFrom() };
+    for (const { key, name } of IOLINK_HEALTH_VALUES) {
+      from[key] ||= this.values().find(r => name.test(r.label) && r.live !== 'On' && r.live !== 'Off')?.address ?? '';
+    }
+    this.healthFrom.set(from);
+    if (!this.data.device) {
+      const used = new Set(Object.values(from).filter(Boolean));
+      this.untickedByHealth = this.values().filter(r => r.on && !r.own && used.has(r.address)).map(r => r.id);
+      this.rows.update(rows => rows.map(r => this.untickedByHealth.includes(r.id) ? { ...r, on: false } : r));
+    }
+  }
+
+  setHealthFrom(key: string, address: string): void {
+    this.healthFrom.update(from => ({ ...from, [key]: address }));
   }
 
   toggleAll(on: boolean): void {
@@ -234,8 +304,13 @@ export class IoLinkSensorDialogComponent extends DialogComponent<IoLinkSensorDia
     this.dialogRef.close(null);
   }
 
+  invalid(): boolean {
+    return this.deviceName.invalid || this.pollPeriod.invalid || this.parameterPeriod.invalid || this.anyProblem()
+      || (this.health() && (this.healthMissing() || (this.hasWaveform && this.waveformPeriod.invalid)));
+  }
+
   save(): void {
-    if (this.deviceName.invalid || this.pollPeriod.invalid || this.parameterPeriod.invalid || this.anyProblem()) {
+    if (this.invalid()) {
       return;
     }
     const { device, found, port } = this.data;
@@ -252,13 +327,29 @@ export class IoLinkSensorDialogComponent extends DialogComponent<IoLinkSensorDia
       parameterPeriod: this.parameterPeriod.value,
       ...(found?.deviceId ? { vendorId: found.vendorId, deviceId: found.deviceId } : {}),
       ...(found?.productName ? { sensorModel: found.productName } : {}),
-      timeseries: kept.filter(r => r.as === 'timeseries').map(key),
+      waveform: this.health() && this.hasWaveform ? { ...device?.waveform, periodMinutes: this.waveformPeriod.value } : undefined,
+      timeseries: [...kept.filter(r => r.as === 'timeseries').map(key), ...this.healthKeys()],
       attributes: kept.filter(r => r.as === 'attributes').map(key),
       attributeUpdates: [
         ...kept.filter(r => r.writable).map(r => ({ ...r.savedUpdate, tag: r.key.trim(), address: r.address })),
         ...this.otherUpdates,
       ],
       rpc: device?.rpc ?? [],
+    });
+  }
+
+  private healthKeys(): IoLinkKey[] {
+    if (!this.health()) {
+      return [];
+    }
+    return IOLINK_HEALTH_VALUES.filter(({ key }) => this.healthFrom()[key]).map(({ key }) => {
+      const address = this.healthFrom()[key];
+      const saved = this.savedHealth.get(key);
+      if (saved?.address === address) {
+        return saved;
+      }
+      const multiplier = this.values().find(r => r.address === address)?.saved.multiplier;
+      return { tag: key, address, ...(multiplier ? { multiplier } : {}) };
     });
   }
 
@@ -390,7 +481,7 @@ export class IoLinkSensorDialogComponent extends DialogComponent<IoLinkSensorDia
 
   private findProblems(rows: ValueRow[]): Map<number, string> {
     const problems = new Map<number, string>();
-    const seen = new Set<string>();
+    const seen = new Set<string>(this.healthKeys().map(k => `timeseries/${k.tag}`));
     for (const row of rows.filter(r => r.on)) {
       const key = row.key.trim();
       const name = `${row.as}/${key}`;

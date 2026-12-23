@@ -17,13 +17,21 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, forwardRef, inject, input, signal, untracked } from '@angular/core';
 import { ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { CommonModule } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
-import { filter, retry, switchMap, take } from 'rxjs/operators';
+import { Observable, of, Subscription } from 'rxjs';
+import { catchError, filter, retry, switchMap, take } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { DeviceService, DialogService } from '@core/public-api';
+import { DeviceService, DialogService, defaultHttpOptions } from '@core/public-api';
 import { SharedModule } from '@shared/public-api';
+import {
+  AddMachineDialogComponent,
+  AddMachineDialogData,
+  AddMachineDialogResult,
+  FreeSensor,
+  PlacementMachine,
+} from '@home/components/widget/lib/condition-monitoring/add-machine-dialog.component';
 import {
   IoLinkConnection,
   IoLinkDeviceConfig,
@@ -31,6 +39,7 @@ import {
   IoLinkPort,
   IoLinkScan,
   iolinkCall,
+  iolinkForHealth,
   iolinkNamedValue,
   iolinkSortValues,
 } from '../../../models/public-api';
@@ -39,6 +48,13 @@ import { IoLinkSensorDialogComponent, IoLinkSensorDialogData } from '../iolink-s
 
 /** Time between two looks at the live values, in ms. */
 const REFRESH = 5000;
+
+/** Where the sensors sit, and what one can be put on. */
+interface Placements {
+  sensors: (FreeSensor & { machine?: PlacementMachine | null; position?: string | null })[];
+  plants: { id: string; name: string }[];
+  machines: PlacementMachine[];
+}
 
 interface SensorRow {
   port: number;
@@ -52,6 +68,10 @@ interface SensorRow {
   warn: boolean;
   live: string[];
   liveTitle: string;
+  /** For a sensor of Asset Health: the machine it is on. */
+  machine: string;
+  /** Not on a machine yet: whether it can be put on one now. */
+  place: 'yes' | 'later' | '';
 }
 
 /**
@@ -89,7 +109,7 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly search = signal('');
-  readonly rows = computed(() => this.buildRows(this.ports(), this.devices()));
+  readonly rows = computed(() => this.buildRows(this.ports(), this.devices(), this.placements()));
   readonly visibleRows = computed(() => {
     const search = this.search().trim();
     return search
@@ -100,6 +120,10 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
   private readonly ports = signal<IoLinkPort[] | null>(null);
   private readonly devices = signal<IoLinkDeviceConfig[]>([]);
 
+  private readonly placements = signal<Placements | null>(null);
+  private readonly healthNames = computed(() => this.devices().filter(iolinkForHealth).map(d => d.deviceName));
+
+  private readonly http = inject(HttpClient);
   private readonly dialog = inject(MatDialog);
   private readonly deviceService = inject(DeviceService);
   private readonly dialogService = inject(DialogService);
@@ -108,6 +132,7 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
 
   private onChange: (value: IoLinkDeviceConfig[]) => void;
   private request: Subscription;
+  private placementsRequest: Subscription;
 
   constructor() {
     // Live values stay live while the user looks at them.
@@ -115,6 +140,20 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
       if (this.active() && this.ports() && !this.busy()) {
         const timer = setTimeout(() => untracked(() => this.refresh()), REFRESH);
         onCleanup(() => clearTimeout(timer));
+      }
+    });
+    // Where the sensors sit; again with the live values until SENTIENT knows
+    // them all, as a new device appears a moment after the connector is saved.
+    effect(() => {
+      this.ports();
+      const names = this.healthNames();
+      if (this.active() && names.length) {
+        untracked(() => {
+          const known = this.placements()?.sensors.map(s => s.name);
+          if (!known || names.some(n => !known.includes(n))) {
+            this.readPlacements();
+          }
+        });
       }
     });
     // What was found belongs to the master before.
@@ -222,6 +261,51 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
     });
   }
 
+  /** Puts the sensor on a machine, in SENTIENT's own window. */
+  place(row: SensorRow): void {
+    // Asked again: Asset Health may have been installed, or machines added,
+    // since this page was opened.
+    this.placementsRequest?.unsubscribe();
+    this.placementsRequest = this.fetchPlacements().pipe(catchError(() => of(this.placements()))).subscribe(known => {
+      this.placements.set(known);
+      const sensor = known?.sensors.find(s => s.name === row.device.deviceName);
+      if (sensor) {
+        this.placeOn(row, sensor, known);
+      }
+    });
+  }
+
+  private placeOn(row: SensorRow, sensor: Placements['sensors'][number], known: Placements): void {
+    if (!known.plants.length && !known.machines.length) {
+      this.dialogService.confirm(
+        this.translate.instant('gateway.iolink-no-health-title'),
+        this.translate.instant('gateway.iolink-no-health-text'),
+        this.translate.instant('action.cancel'),
+        this.translate.instant('gateway.iolink-open-solutions'),
+        true
+      ).pipe(take(1), filter(Boolean)).subscribe(() => window.open('/solutions/templates', '_blank'));
+      return;
+    }
+    this.dialog.open<AddMachineDialogComponent, AddMachineDialogData, AddMachineDialogResult>(AddMachineDialogComponent, {
+      data: {
+        plant: known.plants.length === 1 ? known.plants[0] : undefined,
+        machines: known.machines,
+        // Its axes are X, Y and Z: show which way each one faces.
+        sensors: [{ sensor, axisOrientation: sensor.axisOrientation || 'HVA' }],
+      },
+      disableClose: true,
+      panelClass: ['tb-dialog', 'tb-fullscreen-dialog'],
+      autoFocus: false,
+    }).afterClosed().pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.readPlacements();
+      if (row.device.waveform) {
+        // The machine's first diagnosis need not wait for the next period.
+        this.deviceService.sendOneWayRpcCommand(sensor.id, { method: 'captureNow', params: {} }, { ignoreErrors: true, ignoreLoading: true })
+          .subscribe({ error: () => {} });
+      }
+    });
+  }
+
   remove(row: SensorRow): void {
     this.dialogService.confirm(
       this.translate.instant('gateway.iolink-remove-title', { name: row.device.deviceName }),
@@ -230,6 +314,17 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
       this.translate.instant('action.yes'),
       true
     ).pipe(take(1), filter(Boolean)).subscribe(() => this.change(this.devices().filter(d => d.port !== row.port)));
+  }
+
+  private readPlacements(): void {
+    this.placementsRequest?.unsubscribe();
+    this.placementsRequest = this.fetchPlacements()
+      .subscribe({ next: placements => this.placements.set(placements), error: () => {} });
+  }
+
+  private fetchPlacements(): Observable<Placements> {
+    return this.http.post<Placements>('/api/machine/placements', { sensors: this.healthNames() },
+      defaultHttpOptions(true, true)).pipe(takeUntilDestroyed(this.destroyRef));
   }
 
   private change(devices: IoLinkDeviceConfig[]): void {
@@ -257,7 +352,7 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
     this.error.set(e?.status || !e?.message ? this.translate.instant('gateway.iolink-gateway-unreachable') : e.message);
   }
 
-  private buildRows(ports: IoLinkPort[] | null, devices: IoLinkDeviceConfig[]): SensorRow[] {
+  private buildRows(ports: IoLinkPort[] | null, devices: IoLinkDeviceConfig[], placements: Placements | null): SensorRow[] {
     const numbers = new Set([...(ports ?? []).map(p => p.port), ...devices.map(d => d.port)]);
     return [...numbers].sort((a, b) => a - b).map((port) => {
       const found = ports?.find(p => p.port === port);
@@ -277,6 +372,8 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
       } else if (device && found && !readable) {
         note = this.translate.instant(`gateway.iolink-status.${status}`);
       }
+      const forHealth = iolinkForHealth(device);
+      const placed = forHealth && placements?.sensors.find(s => s.name === device.deviceName);
       const values = found?.hasDescription ? iolinkSortValues(found.values ?? []).map(v => iolinkNamedValue(v)) : [];
       return {
         port,
@@ -291,6 +388,8 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
         warn,
         live: values.slice(0, 2),
         liveTitle: values.join('\n'),
+        machine: placed && placed.machine ? [placed.machine.name, placed.position].filter(Boolean).join(' · ') : '',
+        place: !forHealth || !placements || (placed && placed.machine) ? '' : placed ? 'yes' : 'later',
       };
     });
   }

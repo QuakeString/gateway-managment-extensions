@@ -54,6 +54,9 @@
       "@modules/*": [
         "node_modules/sentient-ui-types/src/app/modules/*"
       ],
+      "@home/components/widget/lib/condition-monitoring/add-machine-dialog.component": [
+        "src/typings/add-machine-dialog.component.d.ts"
+      ],
       "@home/*": [
         "node_modules/sentient-ui-types/src/app/modules/home/*"
       ],

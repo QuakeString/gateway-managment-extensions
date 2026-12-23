@@ -57,7 +57,18 @@
       </ng-container>
       <ng-container matColumnDef="device">
         <th mat-header-cell *matHeaderCellDef>{{ 'gateway.gw-device-name' | translate }}</th>
-        <td mat-cell *matCellDef="let row">{{ row.device?.deviceName }}</td>
+        <td mat-cell *matCellDef="let row">
+          <div class="st-iolink-name" [title]="row.device?.deviceName || ''">{{ row.device?.deviceName }}</div>
+          <div class="st-iolink-sub st-iolink-machine" *ngIf="row.machine" [title]="row.machine">
+            <mat-icon>precision_manufacturing</mat-icon><span>{{ row.machine }}</span>
+          </div>
+          <span *ngIf="row.place" [matTooltip]="row.place === 'later' ? ('gateway.iolink-place-later' | translate) : ''" matTooltipPosition="above">
+            <button type="button" class="st-iolink-place"
+                    [disabled]="row.place === 'later'" (click)="$event.stopPropagation(); place(row)">
+              <mat-icon>precision_manufacturing</mat-icon>{{ 'gateway.iolink-place' | translate }}
+            </button>
+          </span>
+        </td>
       </ng-container>
       <ng-container matColumnDef="live">
         <th mat-header-cell *matHeaderCellDef>{{ 'gateway.iolink-live' | translate }}</th>

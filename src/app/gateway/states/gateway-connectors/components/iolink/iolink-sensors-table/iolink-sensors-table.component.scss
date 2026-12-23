@@ -118,6 +118,49 @@
     color: var(--tb-text-secondary);
   }
 
+  .st-iolink-sub.st-iolink-machine {
+    display: flex;
+    max-width: 150px;
+    white-space: normal;
+    gap: 4px;
+
+    .mat-icon {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      font-size: 16px;
+    }
+  }
+
+  .st-iolink-place {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 2px 0;
+    border: 0;
+    background: none;
+    color: var(--tb-primary, #187074);
+    font: 500 12px/16px Roboto, sans-serif;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      text-decoration: underline;
+    }
+
+    &:disabled {
+      color: var(--tb-text-hint);
+      cursor: default;
+    }
+
+    .mat-icon {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      font-size: 16px;
+    }
+  }
+
   .st-iolink-warn {
     color: var(--tb-status-error);
   }
