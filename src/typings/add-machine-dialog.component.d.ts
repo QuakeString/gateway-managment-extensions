@@ -31,6 +31,7 @@ export interface FreeSensor {
   name: string;
   type: string;
   active: boolean;
+  axisOrientation?: string | null;
 }
 
 export interface AddMachineDialogData {

@@ -63,7 +63,7 @@
             <mat-icon>precision_manufacturing</mat-icon><span>{{ row.machine }}</span>
           </div>
           <span *ngIf="row.place" [matTooltip]="row.place === 'later' ? ('gateway.iolink-place-later' | translate) : ''" matTooltipPosition="above">
-            <button mat-stroked-button color="primary" type="button" class="st-iolink-place"
+            <button type="button" class="st-iolink-place"
                     [disabled]="row.place === 'later'" (click)="$event.stopPropagation(); place(row)">
               <mat-icon>precision_manufacturing</mat-icon>{{ 'gateway.iolink-place' | translate }}
             </button>

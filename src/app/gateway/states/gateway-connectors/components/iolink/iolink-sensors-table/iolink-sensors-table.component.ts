@@ -282,12 +282,20 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
       data: {
         plant: known.plants.length === 1 ? known.plants[0] : undefined,
         machines: known.machines,
-        sensors: [{ sensor }],
+        // Its axes are X, Y and Z: show which way each one faces.
+        sensors: [{ sensor, axisOrientation: sensor.axisOrientation || 'HVA' }],
       },
       disableClose: true,
       panelClass: ['tb-dialog', 'tb-fullscreen-dialog'],
       autoFocus: false,
-    }).afterClosed().pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef)).subscribe(() => this.readPlacements());
+    }).afterClosed().pipe(filter(Boolean), takeUntilDestroyed(this.destroyRef)).subscribe(() => {
+      this.readPlacements();
+      if (row.device.waveform) {
+        // The machine's first diagnosis need not wait for the next period.
+        this.deviceService.sendOneWayRpcCommand(sensor.id, { method: 'captureNow', params: {} }, { ignoreErrors: true, ignoreLoading: true })
+          .subscribe({ error: () => {} });
+      }
+    });
   }
 
   remove(row: SensorRow): void {
