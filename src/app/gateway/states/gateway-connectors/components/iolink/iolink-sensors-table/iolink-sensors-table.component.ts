@@ -31,11 +31,14 @@ import {
   IoLinkPort,
   IoLinkScan,
   iolinkCall,
-  iolinkFormatValue,
+  iolinkNamedValue,
   iolinkSortValues,
 } from '../../../models/public-api';
 import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 import { IoLinkSensorDialogComponent, IoLinkSensorDialogData } from '../iolink-sensor-dialog/iolink-sensor-dialog.component';
+
+/** Time between two looks at the live values, in ms. */
+const REFRESH = 5000;
 
 interface SensorRow {
   port: number;
@@ -48,6 +51,7 @@ interface SensorRow {
   note: string;
   warn: boolean;
   live: string[];
+  liveTitle: string;
 }
 
 /**
@@ -80,6 +84,8 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
 
   readonly displayedColumns = ['port', 'sensor', 'device', 'live', 'actions'];
 
+  readonly byPort = (_: number, row: SensorRow) => row.port;
+
   readonly busy = signal(false);
   readonly error = signal<string | null>(null);
   readonly search = signal('');
@@ -104,6 +110,13 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
   private request: Subscription;
 
   constructor() {
+    // Live values stay live while the user looks at them.
+    effect((onCleanup) => {
+      if (this.active() && this.ports() && !this.busy()) {
+        const timer = setTimeout(() => untracked(() => this.refresh()), REFRESH);
+        onCleanup(() => clearTimeout(timer));
+      }
+    });
     // What was found belongs to the master before.
     effect(() => {
       this.connection();
@@ -145,6 +158,19 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
         },
         error: (e) => this.failed(e),
       });
+  }
+
+  /** Look again without a word; what was found stays when that fails. */
+  private refresh(): void {
+    const again = () => this.ports.update(ports => ports && [...ports]);
+    if (document.hidden || this.dialog.openDialogs.length) {
+      again();
+      return;
+    }
+    this.request?.unsubscribe();
+    this.request = iolinkCall<IoLinkScan>(this.deviceService, this.gateway(), 'scan')
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({ next: scan => this.ports.set(scan.ports), error: again });
   }
 
   turnOn(row: SensorRow): void {
@@ -199,7 +225,7 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
   remove(row: SensorRow): void {
     this.dialogService.confirm(
       this.translate.instant('gateway.delete-device-title', { name: row.device.deviceName }),
-      this.translate.instant('gateway.delete-device-description'),
+      this.translate.instant('gateway.iolink-remove-text'),
       this.translate.instant('action.no'),
       this.translate.instant('action.yes'),
       true
@@ -251,6 +277,7 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
       } else if (device && found && !readable) {
         note = this.translate.instant(`gateway.iolink-status.${status}`);
       }
+      const values = found?.hasDescription ? iolinkSortValues(found.values ?? []).map(v => iolinkNamedValue(v)) : [];
       return {
         port,
         found,
@@ -262,7 +289,8 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
         statusText: this.translate.instant(`gateway.iolink-status.${status}`),
         note,
         warn,
-        live: found?.hasDescription ? iolinkSortValues(found.values ?? []).slice(0, 2).map(v => iolinkFormatValue(v)) : [],
+        live: values.slice(0, 2),
+        liveTitle: values.join('\n'),
       };
     });
   }

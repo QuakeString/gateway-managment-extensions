@@ -72,7 +72,7 @@
               <div class="st-col-name" [title]="row.label">{{ row.label }}</div>
               <div class="st-col-live" [title]="row.live">{{ row.live || '–' }}</div>
               <mat-form-field class="tb-inline-field st-col-key" appearance="outline" subscriptSizing="dynamic">
-                <input matInput [value]="row.key" (input)="patch(row, {key: $any($event.target).value})" [disabled]="!row.on"
+                <input matInput [value]="row.key" [title]="row.key" (input)="patch(row, {key: $any($event.target).value})" [disabled]="!row.on"
                        [attr.aria-label]="'gateway.gw-key' | translate"/>
                 <mat-icon matSuffix class="tb-error" *ngIf="problem(row) as problem"
                           matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
@@ -119,7 +119,7 @@
               <div class="st-col-name" [title]="row.label">{{ row.label }}</div>
               <div class="st-col-live" [title]="row.live">{{ row.live || '–' }}</div>
               <mat-form-field class="tb-inline-field st-col-key" appearance="outline" subscriptSizing="dynamic">
-                <input matInput [value]="row.key" (input)="patch(row, {key: $any($event.target).value})"
+                <input matInput [value]="row.key" [title]="row.key" (input)="patch(row, {key: $any($event.target).value})"
                        [attr.aria-label]="'gateway.gw-key' | translate"/>
                 <mat-icon matSuffix class="tb-error" *ngIf="problem(row) as problem"
                           matTooltipPosition="above" matTooltipClass="tb-error-tooltip"

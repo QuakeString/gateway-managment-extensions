@@ -1548,6 +1548,7 @@
     "iolink-turn-on": "Turn on",
     "iolink-turn-on-title": "Turn on port {{port}}?",
     "iolink-turn-on-text": "The IO-Link master starts talking to the sensor on this port. This changes the port's setting in the master and stays after a restart.",
+    "iolink-remove-text": "The connector stops reading this sensor once you save it. The device and its data stay in SENTIENT.",
     "iolink-serial": "Serial no. {{serial}}",
     "iolink-other-sensor": "Not read: this port was set up for {{model}}",
     "iolink-status": {

@@ -144,12 +144,18 @@ export function iolinkSortValues(values: IoLinkValue[]): IoLinkValue[] {
  */
 export function iolinkSuggestKey(value: Pick<IoLinkValue, 'name' | 'address'>, taken: string[]): string {
   const base = (value.name || value.address.split(/[:@]/)[0])
-    .replace(/^value_*\d+_+default_+(?=.*\p{L})/iu, '').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '') || 'value';
+    .replace(/^value_*\d+_+default_+(?=.*\p{L})/iu, '').replace(/_+default_+(?=.*\p{L})/iu, '_').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '') || 'value';
   let key = base;
   for (let n = 2; taken.includes(key); n++) {
     key = `${base}_${n}`;
   }
   return key;
+}
+
+/** A value with the short form of its name, for a list. */
+export function iolinkNamedValue(value: IoLinkValue): string {
+  return value.name && !/^input2?$/.test(value.address)
+    ? `${iolinkSuggestKey(value, []).replace(/_/g, ' ')}: ${iolinkFormatValue(value)}` : iolinkFormatValue(value);
 }
 
 export function iolinkFormatValue(value: Pick<IoLinkValue, 'value' | 'unit'> | null | undefined): string {
