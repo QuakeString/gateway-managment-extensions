@@ -99,6 +99,21 @@
   .profinet-subslot {
     margin-left: 24px;
   }
+
+  .profinet-report {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+
+    .tb-form-hint {
+      flex: 1 1 240px;
+    }
+  }
+
+  .profinet-on-device {
+    margin-top: -4px;
+  }
 }
 
 table.profinet-modules {

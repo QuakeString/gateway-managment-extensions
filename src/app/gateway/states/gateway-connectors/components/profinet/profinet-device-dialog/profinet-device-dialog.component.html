@@ -181,10 +181,27 @@
 
         <div *ngIf="gsdmlImport" class="tb-form-panel stroked profinet-import">
           <div class="tb-form-panel-title">{{ gsdmlImport.file }} — {{ gsdmlImport.doc.vendorName }}</div>
+          <div *ngIf="canReadReport" class="profinet-report">
+            <div class="tb-form-hint tb-flex align-center"
+                 [class.tb-primary-fill]="asReported">
+              <ng-container *ngIf="gsdmlOfOtherDevice; else reportText">{{ 'gateway.profinet-report-other-device' | translate }}</ng-container>
+              <ng-template #reportText>
+                <ng-container [ngSwitch]="report()?.state">
+                  <ng-container *ngSwitchCase="'reading'">{{ 'gateway.profinet-report-reading' | translate }}</ng-container>
+                  <ng-container *ngSwitchCase="'read'">{{ (asReported ? 'gateway.profinet-report-selected' : 'gateway.profinet-report-differs') | translate }}</ng-container>
+                  <ng-container *ngSwitchDefault>{{ 'gateway.profinet-report-none' | translate }} {{ report()?.error }}</ng-container>
+                </ng-container>
+              </ng-template>
+            </div>
+            <button *ngIf="!gsdmlOfOtherDevice && !asReported" mat-stroked-button color="primary" type="button"
+                    [disabled]="report()?.state === 'reading'" (click)="readReport(true)">
+              {{ 'gateway.profinet-report-select' | translate }}
+            </button>
+          </div>
           <div class="tb-form-row column-xs">
             <div class="fixed-title-width">{{ 'gateway.profinet-dap' | translate }}</div>
             <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
-              <mat-select [(value)]="gsdmlImport.dapId" (selectionChange)="onDapChosen()">
+              <mat-select [(value)]="gsdmlImport.dapId" (selectionChange)="gsdmlImport.touched = true; onDapChosen()">
                 <mat-option *ngFor="let dap of gsdmlImport.doc.daps" [value]="dap.id">{{ dap.name || dap.id }}<ng-container *ngIf="dap.orderNumber"> ({{ dap.orderNumber }})</ng-container></mat-option>
               </mat-select>
             </mat-form-field>
@@ -193,21 +210,26 @@
           <div class="tb-form-row column-xs">
             <div class="fixed-title-width">{{ 'gateway.profinet-slot' | translate }} {{ choice.slot }}</div>
             <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
-              <mat-select [(value)]="choice.moduleId" [disabled]="choice.fixed" (selectionChange)="onModuleChosen(choice)">
+              <mat-select [(value)]="choice.moduleId" [disabled]="choice.fixed" (selectionChange)="gsdmlImport.touched = true; onModuleChosen(choice)">
                 <mat-option value="">{{ 'gateway.profinet-slot-empty' | translate }}</mat-option>
                 <mat-option *ngFor="let module of choice.options" [value]="module.id">{{ module.name || module.id }}<ng-container *ngIf="module.orderNumber"> ({{ module.orderNumber }})</ng-container></mat-option>
               </mat-select>
             </mat-form-field>
           </div>
-          <div class="tb-form-row column-xs profinet-subslot" *ngFor="let plug of choice.subslots">
+          <div *ngIf="moduleDiffers(choice) as onDevice" class="tb-form-hint profinet-on-device">{{ 'gateway.profinet-on-device' | translate: { name: onDevice } }}</div>
+          <ng-container *ngFor="let plug of choice.subslots">
+          <div class="tb-form-row column-xs profinet-subslot">
             <div class="fixed-title-width">{{ plug.place.name || (('gateway.profinet-subslot' | translate) + ' ' + plug.place.subslot) }}</div>
             <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
-              <mat-select [(value)]="plug.submoduleId">
+              <mat-select [(value)]="plug.submoduleId" (selectionChange)="gsdmlImport.touched = true">
                 <mat-option value="">{{ 'gateway.profinet-slot-empty' | translate }}</mat-option>
                 <mat-option *ngFor="let sub of plug.place.options" [value]="sub.id">{{ sub.name || sub.id }}</mat-option>
               </mat-select>
+              <span *ngIf="pluggedOrderId(choice, plug) as sensor" matSuffix class="profinet-suffix">{{ sensor }}</span>
             </mat-form-field>
           </div>
+          <div *ngIf="submoduleDiffers(choice, plug) as onDevice" class="tb-form-hint profinet-on-device profinet-subslot">{{ 'gateway.profinet-on-device' | translate: { name: onDevice } }}</div>
+          </ng-container>
           </ng-container>
           <div class="tb-form-row">
             <mat-checkbox [(ngModel)]="gsdmlImport.generateKeys" [ngModelOptions]="{ standalone: true }">
@@ -227,6 +249,9 @@
 
         <div *ngIf="deviceForm.get('modules').hasError('noDap')" class="tb-form-hint tb-primary-fill tb-flex align-center">
           {{ 'gateway.profinet-no-modules' | translate }}
+        </div>
+        <div *ngIf="keptPortSettings() && !deviceForm.get('sendParameters').value" class="tb-form-hint tb-primary-fill tb-flex align-center">
+          {{ 'gateway.profinet-port-settings-kept' | translate }}
         </div>
         <div *ngIf="hasRecords" class="tb-form-row">
           <mat-slide-toggle class="mat-slide" formControlName="sendParameters">

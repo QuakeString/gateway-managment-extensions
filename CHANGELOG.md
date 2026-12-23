@@ -21,6 +21,11 @@ Sentient Gateway new enough to support them (named in the entry).
   submodules it can hold; the keys are named after the port. **Send the
   modules' parameters when connecting** can be turned off for a device that
   another system configures. Needs the Sentient Gateway release after 4.19.0.
+- PROFINET **Import GSDML** selects the modules and ports the device reports,
+  with the sensor's order number beside its port. Any of them can be changed;
+  **Select as on the device** goes back to the report. If the ports are
+  already set up on the device, their settings are kept. Needs the Sentient
+  Gateway release after 4.19.0.
 - IO-Link Master: **Use for asset health** in the window of a vibration sensor.
   It says which values are the vibration and the temperature, and how often
   the raw waveform is recorded (SICK MPB10). The list shows the machine and

@@ -19,7 +19,9 @@ import {
   ChangeDetectorRef,
   Component,
   Inject,
+  OnDestroy,
   inject,
+  signal,
 } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialog, MatDialogRef } from '@angular/material/dialog';
 import { createKeysWriteHandler } from '../../../../../shared/components/add-to-write/add-to-write.handler';
@@ -29,8 +31,10 @@ import { CommonModule } from '@angular/common';
 import { DeviceViewSwitchComponent, DeviceDialogView, initialDeviceDialogView } from '../../../../../shared/public-api';
 import { DialogComponent, SharedModule } from '@shared/public-api';
 import { Store } from '@ngrx/store';
-import { AppState } from '@core/public-api';
+import { TranslateService } from '@ngx-translate/core';
+import { AppState, DeviceService } from '@core/public-api';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import { DeviceProfileNameAutocompleteComponent, } from '../../../../../shared/public-api';
 import {
   PROFINET_DEFAULT_POLL_PERIOD_MS,
@@ -89,11 +93,38 @@ interface SlotChoice {
   subslots: { place: GsdmlSubslot; submoduleId: string }[];
 }
 
+/** One submodule the device reports, as the gateway's `profinet_identify` answers it. */
+interface ReportedSubmodule {
+  api: number;
+  slot: number;
+  moduleIdent: number;
+  subslot: number;
+  submoduleIdent: number;
+  /** Order number of what is there, such as the sensor on an IO-Link port. */
+  orderId?: string;
+}
+
+/** What the device says is plugged into it, or why it is not known. */
+interface DeviceReport {
+  state: 'reading' | 'read' | 'failed';
+  /** The device asked: address and identity. */
+  of: string;
+  submodules: ReportedSubmodule[];
+  error?: string;
+}
+
+/** The API of an IO-Link master's ports. */
+const IOLINK_API = 0x4E01;
+
 type ProfinetKeys = Array<ProfinetKey | ProfinetAttributeUpdate | ProfinetRpcConfig>;
 
 /** PROFINET's NameOfStation: DNS labels in lower case, dot-separated. */
 const NAME_OF_STATION = /^(?!port-\d{3})[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/;
 const IPV4 = /^((25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(25[0-5]|2[0-4]\d|1?\d?\d)$/;
+
+function identHex(n: number): string {
+  return `0x${n.toString(16).toUpperCase().padStart(4, '0')}`;
+}
 
 /** A 16-bit ident: decimal or 0x hex. */
 function ident16(control: AbstractControl): ValidationErrors | null {
@@ -120,7 +151,7 @@ import { DataMappingComponent, DataMappingPanel, DataMappingRow } from '../../..
     DeviceProfileNameAutocompleteComponent,
   ],
 })
-export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDeviceDialogComponent, ProfinetDeviceConfig> {
+export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDeviceDialogComponent, ProfinetDeviceConfig> implements OnDestroy {
 
   /** Connection or data mapping: a saved device opens on its data mapping. */
   view: DeviceDialogView = initialDeviceDialogView(!!this.data?.isEdit);
@@ -137,8 +168,16 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     dapId: string;
     slots: SlotChoice[];
     generateKeys: boolean;
+    /** Chosen by hand: a report that arrives later leaves the choice alone. */
+    touched?: boolean;
   } | null = null;
   gsdmlError = '';
+
+  /** What the device reports; null until it has been asked. */
+  readonly report = signal<DeviceReport | null>(null);
+  /** Applied as the device has it: its own port settings are kept. */
+  readonly keptPortSettings = signal(false);
+  private reportRequest?: Subscription;
 
   deviceForm = this.fb.group({
     deviceName: ['', [Validators.required, Validators.pattern(/\S/), this.unique('deviceName')]],
@@ -170,6 +209,7 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
   private diagnosisTexts: Pick<ProfinetDeviceConfig, 'channelDiagnosis' | 'unitDiagnosis'> = {};
 
   private readonly writeDialog = inject(MatDialog);
+  private readonly deviceService = inject(DeviceService);
 
   constructor(
     protected store: Store<AppState>,
@@ -179,6 +219,7 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     private fb: FormBuilder,
     private cdr: ChangeDetectorRef,
     private matDialog: MatDialog,
+    private translate: TranslateService,
   ) {
     super(store, router, dialogRef);
     this.isEdit = data.isEdit;
@@ -255,6 +296,11 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     const control = this.deviceForm.get('modules');
     control.setValue(this.modules.filter(m => m.slot !== slot));
     control.markAsDirty();
+  }
+
+  ngOnDestroy(): void {
+    this.reportRequest?.unsubscribe();
+    super.ngOnDestroy();
   }
 
   cancel(): void {
@@ -352,7 +398,6 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
       if (!station) {
         return;
       }
-      const hex = (n: number) => `0x${n.toString(16).toUpperCase().padStart(4, '0')}`;
       const patch: any = {};
       if (station.nameOfStation) {
         patch.nameOfStation = station.nameOfStation;
@@ -367,15 +412,159 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
         patch.gateway = station.gateway && station.gateway !== station.ip ? station.gateway : '';
       }
       if (station.vendorId !== undefined && station.vendorId !== null) {
-        patch.vendorId = hex(station.vendorId);
+        patch.vendorId = identHex(station.vendorId);
       }
       if (station.deviceId !== undefined && station.deviceId !== null) {
-        patch.deviceId = hex(station.deviceId);
+        patch.deviceId = identHex(station.deviceId);
       }
       this.deviceForm.patchValue(patch);
       this.deviceForm.markAsDirty();
+      this.readReport();
       this.cdr.markForCheck();
     });
+  }
+
+  // ── What the device reports ────────────────────────────────────────────
+
+  /** The device to ask, once its address and identity are known. */
+  private get reportTarget(): { ip: string; vendorId: number; deviceId: number } | null {
+    const f = this.deviceForm.getRawValue();
+    const ip = (f.ip ?? '').trim();
+    const vendorId = gsdmlNumber(`${f.vendorId ?? ''}`) ?? this.gsdmlImport?.doc.vendorId;
+    const deviceId = gsdmlNumber(`${f.deviceId ?? ''}`) ?? this.gsdmlImport?.doc.deviceId;
+    return this.canScan && IPV4.test(ip) && vendorId !== undefined && deviceId !== undefined
+      ? { ip, vendorId, deviceId } : null;
+  }
+
+  get canReadReport(): boolean {
+    return !!this.reportTarget;
+  }
+
+  /** The GSDML and the device in the form are not the same type of device. */
+  get gsdmlOfOtherDevice(): boolean {
+    const target = this.reportTarget;
+    const doc = this.gsdmlImport?.doc;
+    return !!target && !!doc && (doc.vendorId !== target.vendorId || doc.deviceId !== target.deviceId);
+  }
+
+  /**
+   * Ask the device, through the gateway, what is plugged into it. It only
+   * reads, and opens no connection. `select`: choose what it reports even
+   * where something is configured or chosen already.
+   */
+  readReport(select = false): void {
+    const target = this.reportTarget;
+    if (!target) {
+      return;
+    }
+    const of = `${target.ip}/${target.vendorId}/${target.deviceId}`;
+    this.reportRequest?.unsubscribe();
+    this.report.set({ state: 'reading', of, submodules: [] });
+    const failed = (error: string) => this.report.set({ state: 'failed', of, submodules: [], error });
+    this.reportRequest = this.deviceService.sendTwoWayRpcCommand(this.data.gatewayDeviceId, {
+      method: 'profinet_identify',
+      params: { connectorName: this.data.connectorName, ...target },
+      timeout: 15000,
+    }, { ignoreLoading: true, ignoreErrors: true }).subscribe({
+      next: (response: any) => {
+        const body = response?.result ?? response ?? {};
+        if (Array.isArray(body.value)) {
+          this.report.set({ state: 'read', of, submodules: body.value });
+          this.selectReported(select);
+        } else {
+          failed(body.error ?? '');
+        }
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        failed('');
+        this.cdr.markForCheck();
+      },
+    });
+  }
+
+  /** The report, if it is of the device in the form. */
+  private get currentReport(): ReportedSubmodule[] | null {
+    const report = this.report();
+    const t = this.reportTarget;
+    return report?.state === 'read' && t && report.of === `${t.ip}/${t.vendorId}/${t.deviceId}`
+      && !this.gsdmlOfOtherDevice ? report.submodules : null;
+  }
+
+  /** Choose the access point, modules and submodules the device reports. */
+  private selectReported(force: boolean): void {
+    const imp = this.gsdmlImport;
+    const reported = this.currentReport;
+    // What is configured, or chosen by hand, stays unless asked for.
+    if (!imp || !reported || (!force && (imp.touched || this.modules.length))) {
+      return;
+    }
+    const access = reported.find(r => r.slot === 0)?.moduleIdent;
+    const dap = imp.doc.daps.find(d => d.moduleIdent === access);
+    if (dap && dap.id !== imp.dapId) {
+      imp.dapId = dap.id;
+      this.onDapChosen();
+    }
+    for (const choice of imp.slots) {
+      const inSlot = reported.filter(r => r.slot === choice.slot);
+      if (!choice.fixed) {
+        choice.moduleId = choice.options.find(m => m.ident === inSlot[0]?.moduleIdent)?.id ?? '';
+      }
+      this.onModuleChosen(choice);
+      for (const plug of choice.subslots) {
+        const ident = inSlot.find(r => r.subslot === plug.place.subslot)?.submoduleIdent;
+        plug.submoduleId = plug.place.options.find(o => o.ident === ident)?.id ?? '';
+      }
+    }
+    imp.touched = false;
+  }
+
+  /** What the device has in a slot; undefined when it is not known. */
+  private reportedModule(choice: SlotChoice): number | null | undefined {
+    const reported = this.currentReport;
+    return reported ? reported.find(r => r.slot === choice.slot)?.moduleIdent ?? null : undefined;
+  }
+
+  /** Whether everything chosen is what the device reports. */
+  get asReported(): boolean {
+    return !!this.gsdmlImport && !!this.currentReport && this.gsdmlImport.slots.every(choice =>
+      !this.moduleDiffers(choice) && choice.subslots.every(plug => !this.submoduleDiffers(choice, plug)));
+  }
+
+  /** The name of the module the device has in the slot, when another is chosen. */
+  moduleDiffers(choice: SlotChoice): string | null {
+    const ident = this.reportedModule(choice);
+    const chosen = choice.options.find(m => m.id === choice.moduleId)?.ident ?? null;
+    if (ident === undefined || ident === chosen) {
+      return null;
+    }
+    const module = choice.options.find(m => m.ident === ident);
+    return ident === null ? this.translate.instant('gateway.profinet-slot-empty') : module?.name || identHex(ident);
+  }
+
+  /** The name of the submodule the device has in the subslot, when another is chosen. */
+  submoduleDiffers(choice: SlotChoice, plug: SlotChoice['subslots'][number]): string | null {
+    const reported = this.reportedSubmodule(choice, plug);
+    const chosen = plug.place.options.find(o => o.id === plug.submoduleId)?.ident;
+    if (!reported || reported.submoduleIdent === chosen) {
+      return null;
+    }
+    const option = plug.place.options.find(o => o.ident === reported.submoduleIdent);
+    return option?.name || identHex(reported.submoduleIdent);
+  }
+
+  /** The order number of what is plugged there, such as an IO-Link port's sensor. */
+  pluggedOrderId(choice: SlotChoice, plug: SlotChoice['subslots'][number]): string {
+    const reported = this.reportedSubmodule(choice, plug);
+    const option = plug.place.options.find(o => o.ident === reported?.submoduleIdent);
+    // A port without data has no sensor to name.
+    return option && (option.input.length || option.output.length) ? reported.orderId ?? '' : '';
+  }
+
+  private reportedSubmodule(choice: SlotChoice, plug: SlotChoice['subslots'][number]): ReportedSubmodule | undefined {
+    const module = choice.options.find(m => m.id === choice.moduleId);
+    return this.currentReport?.find(r => r.slot === choice.slot && r.moduleIdent === module?.ident
+      && r.subslot === plug.place.subslot);
   }
 
   // ── GSDML import ───────────────────────────────────────────────────────
@@ -395,6 +584,12 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
         this.gsdmlImport = { file: file.name, doc, dapId: doc.daps[0].id, slots: [], generateKeys: true };
         this.onDapChosen();
         this.gsdmlError = '';
+        this.keptPortSettings.set(false);
+        if (this.currentReport) {
+          this.selectReported(false);
+        } else if (this.report()?.state !== 'reading') {
+          this.readReport();
+        }
       } catch (e) {
         this.gsdmlImport = null;
         this.gsdmlError = (e as Error).message;
@@ -471,12 +666,21 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
         placed.push({ slot: s.slot, module });
       }
     }
-    const hex = (n: number) => `0x${n.toString(16).toUpperCase().padStart(4, '0')}`;
     const patch: any = {
       modules,
-      vendorId: hex(imp.doc.vendorId),
-      deviceId: hex(imp.doc.deviceId),
+      vendorId: identHex(imp.doc.vendorId),
+      deviceId: identHex(imp.doc.deviceId),
     };
+    // An IO-Link master whose ports are already as chosen was set up by
+    // another system: sending the GSDML's port settings would undo that, or
+    // be refused.
+    const kept = this.asReported && this.currentReport.some(r => r.api === IOLINK_API);
+    if (kept) {
+      patch.sendParameters = false;
+    } else if (this.currentReport) {
+      patch.sendParameters = true;
+    }
+    this.keptPortSettings.set(kept);
     if (!(this.deviceForm.get('nameOfStation').value ?? '').trim() && dap.dnsCompatibleName) {
       patch.nameOfStation = dap.dnsCompatibleName.toLowerCase();
     }
