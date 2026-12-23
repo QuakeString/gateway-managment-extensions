@@ -64,6 +64,9 @@ Sentient Gateway new enough to support them (named in the entry).
   left out.
 
 ### Changed
+- Connector type IO-Link is named **IO-Link Master**: the connector talks to
+  the master over the network, not IO-Link itself. Saved connectors are not
+  affected.
 - Connector types S7 and ADS are named SIEMENS S7 and BECKHOFF ADS, like
   OMRON FINS and FANUC FOCAS.
 - Data Mapping lists Time series first, then Attributes, in every connector.
