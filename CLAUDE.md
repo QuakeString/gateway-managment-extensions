@@ -62,3 +62,14 @@ artifact there); SENTIENT upserts it into its resource table on start/upgrade.
   its own address rule there.
 - New rows come from the host through `addRowsRequested`; the sheet moves them
   to the end of the list (the mapping panel inserts new keys first).
+
+## Key sheet live values
+- `shared/components/live-values/`: `LiveValuesStore` (one per open sheet) finds
+  the device and subscribes over SENTIENT's websocket; it never asks the gateway
+  or the device to read anything. Time series sheets read latest telemetry,
+  Attributes sheets read client attributes, other sheets have no live columns.
+- The two columns are not in a connector's column list: the sheet inserts them
+  (`shownColumns`), so copy, fill, import and export never see them.
+- A new connector panel passes `[liveValues]` on to its keys panel:
+  `liveValuesOfDevice` when the config names the device, `liveValuesOfMapping`
+  when one mapping makes many devices (the user then picks one in the toolbar).

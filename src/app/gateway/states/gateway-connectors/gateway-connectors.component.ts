@@ -14,7 +14,7 @@
 /// limitations under the License.
 ///
 
-import { AfterViewInit, ChangeDetectorRef, Component, Input, NgZone, OnDestroy, ViewChild, ChangeDetectionStrategy } from '@angular/core';
+import { AfterViewInit, ChangeDetectorRef, Component, Input, NgZone, OnDestroy, ViewChild, ChangeDetectionStrategy, inject } from '@angular/core';
 import { Store } from '@ngrx/store';
 import { FormBuilder, FormControl, FormGroup, UntypedFormControl, ValidatorFn, Validators } from '@angular/forms';
 import { TranslateService } from '@ngx-translate/core';
@@ -46,6 +46,7 @@ import {
   noLeadTrailSpacesRegex,
   ReportStrategyDefaultValue,
 } from '../../shared/models/public-api';
+import { ConnectorLiveContext, ConnectorSnapshot } from '../../shared/components/public-api';
 import { MatDialog } from '@angular/material/dialog';
 import {
   AddConnectorDialogComponent,
@@ -216,6 +217,15 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
   };
   private destroy$ = new Subject<void>();
   private syncRecheck: Subscription;
+  private readonly liveContext = inject(ConnectorLiveContext);
+
+  /** The open connector as last saved, for the live values in its dialogs. */
+  private readonly readConnector = (): ConnectorSnapshot | null => this.initialConnector ? {
+    gatewayId: this.device?.id,
+    connectorName: this.initialConnector.name,
+    enabled: this.activeConnectors?.includes(this.initialConnector.name) ?? true,
+    savedConfig: this.initialConnector.configurationJson,
+  } : null;
   private firstConnectorSelected = false;
   /** The attribute scopes read at least once: the first connector is shown
    *  only from all three, never from the gateway's copy alone. */
@@ -242,6 +252,7 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
   }
 
   ngAfterViewInit(): void {
+    this.liveContext.register(this.readConnector);
     this.dataSource.sort = this.sort;
     this.dataSource.sortingDataAccessor = this.getSortingDataAccessor();
     this.ctx.$scope.gatewayConnectors = this;
@@ -252,6 +263,7 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
   }
 
   ngOnDestroy(): void {
+    this.liveContext.release(this.readConnector);
     this.destroy$.next();
     this.destroy$.complete();
     super.ngOnDestroy();

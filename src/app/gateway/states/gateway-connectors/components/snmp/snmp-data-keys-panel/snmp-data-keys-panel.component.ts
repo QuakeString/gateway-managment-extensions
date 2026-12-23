@@ -40,6 +40,7 @@ import {
   CalibrationConfig,
   IndustrialKeysPanelComponent,
   KeysWriteHandler,
+  LiveValuesSource,
   IndustrialKeysSortFieldOption,
   ReportStrategyComponent,
   calibrationColumns,
@@ -184,6 +185,8 @@ export class SnmpDataKeysPanelComponent implements OnInit {
   /** Set on time-series / attribute panels: tick keys and add them to
    *  RPC write or attribute updates. */
   @Input() writeHandler: KeysWriteHandler | null = null;
+  /** Whose values the spreadsheet shows beside the keys. */
+  @Input() liveValues: LiveValuesSource | null = null;
   readonly persistedKeys = (): any[] => this.getFormValue();
   /** The device's SNMP version: decides whether GETBULK methods are allowed. */
   @Input() version: SnmpVersion | string = SnmpVersion.V2C;

@@ -34,3 +34,5 @@ export * from './device-view-switch/device-view-switch.component';
 export * from './data-mapping/data-mapping.models';
 export * from './data-mapping/data-mapping.component';
 export * from './data-mapping/open-keys-spreadsheet';
+export * from './live-values/live-values.models';
+export * from './live-values/connector-live-context.service';

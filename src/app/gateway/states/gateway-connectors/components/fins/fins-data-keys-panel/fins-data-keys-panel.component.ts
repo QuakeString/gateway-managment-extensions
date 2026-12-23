@@ -36,6 +36,7 @@ import {
   CalibrationConfig,
   IndustrialKeysPanelComponent,
   KeysWriteHandler,
+  LiveValuesSource,
   IndustrialKeysSortFieldOption,
   ReportStrategyComponent,
   calibrationColumns,
@@ -138,6 +139,8 @@ export class FinsDataKeysPanelComponent implements OnInit {
   /** Set on time-series / attribute panels: tick keys and add them to
    *  RPC write or attribute updates. */
   @Input() writeHandler: KeysWriteHandler | null = null;
+  /** Whose values the spreadsheet shows beside the keys. */
+  @Input() liveValues: LiveValuesSource | null = null;
   readonly persistedKeys = (): any[] => this.getFormValue();
 
   @Output() keysDataApplied = new EventEmitter<Array<FinsDataKey | FinsRpcConfig>>();
