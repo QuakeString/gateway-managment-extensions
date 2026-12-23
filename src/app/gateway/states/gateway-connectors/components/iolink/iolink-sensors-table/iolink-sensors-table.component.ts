@@ -224,7 +224,7 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
 
   remove(row: SensorRow): void {
     this.dialogService.confirm(
-      this.translate.instant('gateway.delete-device-title', { name: row.device.deviceName }),
+      this.translate.instant('gateway.iolink-remove-title', { name: row.device.deviceName }),
       this.translate.instant('gateway.iolink-remove-text'),
       this.translate.instant('action.no'),
       this.translate.instant('action.yes'),
