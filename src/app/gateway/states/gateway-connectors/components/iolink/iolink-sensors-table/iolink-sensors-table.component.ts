@@ -20,8 +20,8 @@ import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
-import { Subscription } from 'rxjs';
-import { filter, retry, switchMap, take } from 'rxjs/operators';
+import { Observable, of, Subscription } from 'rxjs';
+import { catchError, filter, retry, switchMap, take } from 'rxjs/operators';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DeviceService, DialogService, defaultHttpOptions } from '@core/public-api';
 import { SharedModule } from '@shared/public-api';
@@ -263,11 +263,19 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
 
   /** Puts the sensor on a machine, in SENTIENT's own window. */
   place(row: SensorRow): void {
-    const known = this.placements();
-    const sensor = known?.sensors.find(s => s.name === row.device.deviceName);
-    if (!sensor) {
-      return;
-    }
+    // Asked again: Asset Health may have been installed, or machines added,
+    // since this page was opened.
+    this.placementsRequest?.unsubscribe();
+    this.placementsRequest = this.fetchPlacements().pipe(catchError(() => of(this.placements()))).subscribe(known => {
+      this.placements.set(known);
+      const sensor = known?.sensors.find(s => s.name === row.device.deviceName);
+      if (sensor) {
+        this.placeOn(row, sensor, known);
+      }
+    });
+  }
+
+  private placeOn(row: SensorRow, sensor: Placements['sensors'][number], known: Placements): void {
     if (!known.plants.length && !known.machines.length) {
       this.dialogService.confirm(
         this.translate.instant('gateway.iolink-no-health-title'),
@@ -310,9 +318,13 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
 
   private readPlacements(): void {
     this.placementsRequest?.unsubscribe();
-    this.placementsRequest = this.http.post<Placements>('/api/machine/placements', { sensors: this.healthNames() },
-      defaultHttpOptions(true, true)).pipe(takeUntilDestroyed(this.destroyRef))
+    this.placementsRequest = this.fetchPlacements()
       .subscribe({ next: placements => this.placements.set(placements), error: () => {} });
+  }
+
+  private fetchPlacements(): Observable<Placements> {
+    return this.http.post<Placements>('/api/machine/placements', { sensors: this.healthNames() },
+      defaultHttpOptions(true, true)).pipe(takeUntilDestroyed(this.destroyRef));
   }
 
   private change(devices: IoLinkDeviceConfig[]): void {
