@@ -2121,6 +2121,7 @@
     "gw-duplicates-count": "{{count}} duplicate addresses ({{imported}} imported)",
     "save-needs-device": "Add at least one device in the Devices tab to save.",
     "save-needs-fields": "Fill in the fields marked with * to save.",
+    "profinet-scan-not-running": "This connector is not running on the gateway. Choose the interface, save the connector and turn it on, then scan again.",
     "network-interface": {
       "title": "Network interfaces of this gateway",
       "show": "Show network interfaces",

@@ -1717,6 +1717,7 @@
     "profinet-run-contract": "इस इंटरफ़ेस पर गेटवे PROFINET IO नियंत्रक है। इसे Linux, CAP_NET_RAW क्षमता और Docker में network_mode: host चाहिए। PROFINET खंड के लिए अलग NIC सबसे अच्छा है।",
     "save-needs-device": "सहेजने के लिए Devices टैब में कम से कम एक डिवाइस जोड़ें।",
     "save-needs-fields": "सहेजने के लिए * वाले फ़ील्ड भरें।",
+    "profinet-scan-not-running": "यह कनेक्टर गेटवे पर नहीं चल रहा है। इंटरफ़ेस चुनें, कनेक्टर सहेजें और चालू करें, फिर दोबारा स्कैन करें।",
     "network-interface": {
       "title": "इस गेटवे के नेटवर्क इंटरफ़ेस",
       "show": "नेटवर्क इंटरफ़ेस दिखाएँ",

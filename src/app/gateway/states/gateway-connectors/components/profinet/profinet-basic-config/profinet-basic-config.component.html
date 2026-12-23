@@ -74,7 +74,7 @@
       </div>
     </section>
   </mat-tab>
-  <mat-tab label="Devices*">
+  <mat-tab label="{{ 'gateway.devices' | translate }}">
     <tb-profinet-devices-table formControlName="devices"
                                [gatewayDeviceId]="gatewayDeviceId"
                                [connectorName]="connectorName"/>

@@ -50,6 +50,9 @@ Sentient Gateway new enough to support them (named in the entry).
   PROFINET or DNP3 connector with **Use defaults** came up empty, and with 4.10
   to 4.18 PROFINET, DNP3 and settings that need 4.3 or later were not offered.
 - A connector that cannot be saved yet says why beside **Save**.
+- PROFINET: a connector can be saved with only its interface, so that **Scan
+  network** can find the first device. The scan says when the connector is not
+  running.
 - Key sheet, every connector: **Add key**, **Cancel** and **Apply** stay at the
   bottom of the window, and only the table scrolls.
 - OPC UA server: the security policy **None** could not be chosen, showed as an

@@ -119,9 +119,11 @@ export class ProfinetScanDialogComponent {
         const body = ProfinetScanDialogComponent.body(result);
         if (body?.success === false) {
           this.error = body.error || this.translate.instant('gateway.profinet-scan-failed');
+        } else if (!Array.isArray(body?.value)) {
+          // No PROFINET connector answers: not saved yet, or switched off.
+          this.error = this.translate.instant('gateway.profinet-scan-not-running');
         } else {
-          const raw = body?.value;
-          this.stations = Array.isArray(raw) ? raw : [];
+          this.stations = body.value;
           const mac = this.selected?.mac;
           this.selected = this.stations.find(s => s.mac === mac) ?? null;
         }
