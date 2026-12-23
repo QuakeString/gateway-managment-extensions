@@ -1184,7 +1184,9 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
   }
 
   private setClientData(data: PageData<GatewayAttributeData>): void {
-    if (this.initialConnector) {
+    // The gateway does not report a disabled connector again: its client copy
+    // may be old, even of a deleted connector that had the same name.
+    if (this.initialConnector && this.activeConnectors.includes(this.initialConnector.name)) {
       const clientConnectorData = data.data.find(attr => attr.key === this.initialConnector.name);
       if (clientConnectorData) {
         clientConnectorData.value = typeof clientConnectorData.value === 'string' ?

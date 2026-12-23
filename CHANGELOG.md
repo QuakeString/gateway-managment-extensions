@@ -51,6 +51,8 @@ Sentient Gateway new enough to support them (named in the entry).
   given value. Needs the Sentient Gateway release after 4.18.5.
 
 ### Fixed
+- Connectors: switching a connector off no longer fills its form with an old
+  copy, such as the settings of a deleted connector with the same name.
 - Gateway versions from 4.10 were taken for older than 4.3: with 4.19 a new
   PROFINET or DNP3 connector with **Use defaults** came up empty, and with 4.10
   to 4.18 PROFINET, DNP3 and settings that need 4.3 or later were not offered.
