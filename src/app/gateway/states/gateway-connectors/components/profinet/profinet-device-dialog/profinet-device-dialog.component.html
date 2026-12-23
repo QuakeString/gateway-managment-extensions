@@ -189,15 +189,26 @@
               </mat-select>
             </mat-form-field>
           </div>
-          <div class="tb-form-row column-xs" *ngFor="let choice of gsdmlImport.slots">
+          <ng-container *ngFor="let choice of gsdmlImport.slots">
+          <div class="tb-form-row column-xs">
             <div class="fixed-title-width">{{ 'gateway.profinet-slot' | translate }} {{ choice.slot }}</div>
             <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
-              <mat-select [(value)]="choice.moduleId" [disabled]="choice.fixed">
+              <mat-select [(value)]="choice.moduleId" [disabled]="choice.fixed" (selectionChange)="onModuleChosen(choice)">
                 <mat-option value="">{{ 'gateway.profinet-slot-empty' | translate }}</mat-option>
                 <mat-option *ngFor="let module of choice.options" [value]="module.id">{{ module.name || module.id }}<ng-container *ngIf="module.orderNumber"> ({{ module.orderNumber }})</ng-container></mat-option>
               </mat-select>
             </mat-form-field>
           </div>
+          <div class="tb-form-row column-xs profinet-subslot" *ngFor="let plug of choice.subslots">
+            <div class="fixed-title-width">{{ plug.place.name || (('gateway.profinet-subslot' | translate) + ' ' + plug.place.subslot) }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <mat-select [(value)]="plug.submoduleId">
+                <mat-option value="">{{ 'gateway.profinet-slot-empty' | translate }}</mat-option>
+                <mat-option *ngFor="let sub of plug.place.options" [value]="sub.id">{{ sub.name || sub.id }}</mat-option>
+              </mat-select>
+            </mat-form-field>
+          </div>
+          </ng-container>
           <div class="tb-form-row">
             <mat-checkbox [(ngModel)]="gsdmlImport.generateKeys" [ngModelOptions]="{ standalone: true }">
               {{ 'gateway.profinet-generate-keys' | translate }}
@@ -216,6 +227,11 @@
 
         <div *ngIf="deviceForm.get('modules').hasError('noDap')" class="tb-form-hint tb-primary-fill tb-flex align-center">
           {{ 'gateway.profinet-no-modules' | translate }}
+        </div>
+        <div *ngIf="hasRecords" class="tb-form-row">
+          <mat-slide-toggle class="mat-slide" formControlName="sendParameters">
+            <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.profinet.send-parameters' | translate }}">{{ 'gateway.profinet-send-parameters' | translate }}</mat-label>
+          </mat-slide-toggle>
         </div>
         <table *ngIf="modules.length" class="profinet-modules">
           <tr>

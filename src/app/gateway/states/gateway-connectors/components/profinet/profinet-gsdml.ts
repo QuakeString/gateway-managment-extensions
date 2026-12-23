@@ -75,11 +75,22 @@ export interface GsdmlRecord {
 export interface GsdmlSubmodule {
   id: string;
   ident: number;
+  /** The application process: 0, or a profile's (0x4E01, an IO-Link master's ports). */
+  api: number;
   subslot: number;
   name: string;
+  /** What the GSDML calls the subslot it is plugged into, e.g. "Port 1". */
+  place?: string;
   input: GsdmlDataItem[];
   output: GsdmlDataItem[];
   records: GsdmlRecord[];
+}
+
+/** A pluggable submodule a module takes, and where (UseableSubmodules). */
+export interface GsdmlUseableSubmodule {
+  submoduleId: string;
+  allowedInSubslots: number[];
+  usedInSubslots: number[];
 }
 
 export interface GsdmlModule {
@@ -87,7 +98,12 @@ export interface GsdmlModule {
   ident: number;
   name: string;
   orderNumber?: string;
+  /** Its own: virtual, and pluggable ones fixed in a subslot. */
   submodules: GsdmlSubmodule[];
+  /** What can be plugged into its other subslots. */
+  useableSubmodules: GsdmlUseableSubmodule[];
+  /** What the GSDML calls its subslots (SubslotList). */
+  subslotNames: { subslot: number; name: string }[];
 }
 
 export interface GsdmlUseableModule {
@@ -132,6 +148,8 @@ export interface GsdmlDocument {
   info: string;
   daps: GsdmlDap[];
   modules: GsdmlModule[];
+  /** Pluggable submodules, wherever a module takes them. */
+  submodules: GsdmlSubmodule[];
   channelDiagnosis: GsdmlChannelDiag[];
   unitDiagnosis: GsdmlUnitDiag[];
 }
@@ -309,6 +327,7 @@ function submodule(n: Element, text: Text): GsdmlSubmodule {
   return {
     id: n.getAttribute('ID') ?? '',
     ident: requiredNumber(n, 'SubmoduleIdentNumber'),
+    api: numberAttr(n, 'API') ?? 0,
     subslot: slotList(n.getAttribute('FixedInSubslots'))[0] ?? 1,
     name: nameOf(n, text),
     input: dataItems(child(io, 'Input'), text),
@@ -323,19 +342,31 @@ function module(n: Element, text: Text, items: Map<string, GsdmlSubmodule>): Gsd
     submodules.push(submodule(item, text));
   }
   // Pluggable submodules fixed in a subslot are part of the module.
+  const useableSubmodules: GsdmlUseableSubmodule[] = [];
   for (const r of children(child(n, 'UseableSubmodules') ?? n, 'SubmoduleItemRef')) {
     const sub = items.get(r.getAttribute('SubmoduleItemTarget') ?? '');
     const fixed = slotList(r.getAttribute('FixedInSubslots'));
     if (sub && fixed.length) {
       submodules.push({ ...sub, subslot: fixed[0] });
+    } else if (sub) {
+      useableSubmodules.push({
+        submoduleId: sub.id,
+        allowedInSubslots: slotList(r.getAttribute('AllowedInSubslots') ?? n.getAttribute('PhysicalSubslots')),
+        usedInSubslots: slotList(r.getAttribute('UsedInSubslots')),
+      });
     }
   }
+  const subslotNames = children(child(n, 'SubslotList') ?? n, 'SubslotItem')
+    .map(i => ({ subslot: numberAttr(i, 'SubslotNumber'), name: text(i) }))
+    .filter((s): s is { subslot: number; name: string } => s.subslot !== undefined);
   return {
     id: n.getAttribute('ID') ?? '',
     ident: requiredNumber(n, 'ModuleIdentNumber'),
     name: nameOf(n, text),
     orderNumber: orderNumber(n),
     submodules,
+    useableSubmodules,
+    subslotNames,
   };
 }
 
@@ -362,6 +393,7 @@ function dap(n: Element, text: Text): GsdmlDap {
     submodules.push({
       id: item.getAttribute('ID') ?? '',
       ident: requiredNumber(item, 'SubmoduleIdentNumber'),
+      api: 0,
       subslot,
       name: text(item),
       input: [],
@@ -515,6 +547,7 @@ export function parseGsdml(xml: string, parser: DOMParser = new DOMParser()): Gs
     info: text(child(identity, 'InfoText')),
     daps,
     modules,
+    submodules: Array.from(items.values()),
     channelDiagnosis,
     unitDiagnosis,
   };
@@ -649,7 +682,7 @@ export function submoduleConfig(sub: GsdmlSubmodule): ProfinetSubmoduleConfig {
   const config: ProfinetSubmoduleConfig = {
     subslot: sub.subslot >= 0x8000 ? `0x${sub.subslot.toString(16).toUpperCase()}` : sub.subslot,
     submoduleIdent: `0x${sub.ident.toString(16).toUpperCase().padStart(8, '0')}`,
-    name: sub.name || sub.id,
+    name: [sub.place, sub.name || sub.id].filter(n => n).join(': '),
   };
   const input = lengthOf(sub.input);
   const output = lengthOf(sub.output);
@@ -676,15 +709,57 @@ export function dapConfig(d: GsdmlDap): ProfinetModuleConfig {
   };
 }
 
-/** A module placed in `slot`. */
-export function moduleConfig(m: GsdmlModule, slot: number): ProfinetModuleConfig {
-  return {
+/**
+ * A module placed in `slot`: one entry for each API its submodules belong
+ * to, as the Connect lists them.
+ */
+export function moduleConfig(m: GsdmlModule, slot: number): ProfinetModuleConfig[] {
+  const apis = Array.from(new Set(m.submodules.map(s => s.api))).sort((a, b) => a - b);
+  return apis.map(api => ({
     slot,
+    ...(api ? { api } : {}),
     moduleIdent: `0x${m.ident.toString(16).toUpperCase().padStart(8, '0')}`,
     name: m.name || m.id,
     gsdmlId: m.id,
-    submodules: m.submodules.map(submoduleConfig),
-  };
+    submodules: m.submodules.filter(s => s.api === api).map(submoduleConfig),
+  }));
+}
+
+/** A subslot of a module that takes one of several submodules. */
+export interface GsdmlSubslot {
+  subslot: number;
+  name: string;
+  options: GsdmlSubmodule[];
+  /** What the GSDML plugs there to begin with, if anything. */
+  usedId?: string;
+}
+
+/** The subslots of a module that something can be plugged into. */
+export function subslotsOf(gsdml: GsdmlDocument, m: GsdmlModule): GsdmlSubslot[] {
+  const own = new Set(m.submodules.map(s => s.subslot));
+  const free = new Set(m.useableSubmodules.flatMap(u => u.allowedInSubslots).filter(n => !own.has(n)));
+  return Array.from(free).sort((a, b) => a - b).map(subslot => {
+    const allowed = m.useableSubmodules.filter(u => u.allowedInSubslots.includes(subslot));
+    return {
+      subslot,
+      name: m.subslotNames.find(s => s.subslot === subslot)?.name ?? '',
+      options: allowed
+        .map(u => gsdml.submodules.find(s => s.id === u.submoduleId))
+        .filter((s): s is GsdmlSubmodule => !!s),
+      usedId: allowed.find(u => u.usedInSubslots.includes(subslot))?.submoduleId,
+    };
+  });
+}
+
+/** The module with submodules plugged into its subslots. */
+export function pluggedModule(m: GsdmlModule, plugged: { place: GsdmlSubslot; submoduleId: string }[]): GsdmlModule {
+  const added = plugged
+    .map(({ place, submoduleId }) => {
+      const sub = place.options.find(s => s.id === submoduleId);
+      return sub && { ...sub, subslot: place.subslot, ...(place.name ? { place: place.name } : {}) };
+    })
+    .filter((s): s is GsdmlSubmodule => !!s);
+  return { ...m, submodules: [...m.submodules, ...added].sort((a, b) => a.subslot - b.subslot) };
 }
 
 /** The modules a DAP takes in `slot`. */
@@ -724,8 +799,9 @@ export function keyFromName(name: string): string {
 /**
  * The keys of a placed submodule's data: one per DataItem, and one bool
  * per named bit of an item used as bits. Keys come from the GSDML's names,
- * prefixed by the slot (`s4EchoValue`) and, for outputs, by `set`
- * (`setS4EchoValue`), and are made unique against `taken`.
+ * prefixed by the slot (`s4EchoValue`), or for a plugged submodule by its
+ * subslot's name (`port1Pqi`), and for outputs by `set` (`setS4EchoValue`),
+ * and are made unique against `taken`.
  */
 export function keysFor(
   slot: number,
@@ -755,7 +831,8 @@ export function keysFor(
   const keys: ProfinetKey[] = [];
   items.forEach((item, i) => {
     // Outputs are what a shared attribute sets: `setS2Valve`.
-    const name = `s${slot}${camel(item.name) || `${area === ProfinetArea.INPUT ? 'In' : 'Out'}${i}`}`;
+    const at = keyFromName(sub.place ?? '') || `s${slot}`;
+    const name = `${at}${camel(item.name) || `${area === ProfinetArea.INPUT ? 'In' : 'Out'}${i}`}`;
     const base = area === ProfinetArea.OUTPUT ? `set${name[0].toUpperCase()}${name.slice(1)}` : name;
     if (item.bits.length) {
       for (const b of item.bits) {

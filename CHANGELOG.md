@@ -13,6 +13,11 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Added
+- PROFINET **Import GSDML**: devices whose modules take different submodules,
+  such as an IO-Link master (SICK SIG300). Each port is listed with the
+  submodules it can hold; the keys are named after the port. **Send the
+  modules' parameters when connecting** can be turned off for a device that
+  another system configures. Needs the Sentient Gateway release after 4.19.0.
 - IO-Link Master: **Use for asset health** in the window of a vibration sensor.
   It says which values are the vibration and the temperature, and how often
   the raw waveform is recorded (SICK MPB10). The list shows the machine and

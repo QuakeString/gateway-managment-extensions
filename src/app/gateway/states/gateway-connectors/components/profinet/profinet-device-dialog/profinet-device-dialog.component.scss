@@ -95,6 +95,10 @@
 
 .profinet-import {
   gap: 8px;
+
+  .profinet-subslot {
+    margin-left: 24px;
+  }
 }
 
 table.profinet-modules {

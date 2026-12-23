@@ -52,6 +52,7 @@ import {
   GsdmlDap,
   GsdmlDocument,
   GsdmlModule,
+  GsdmlSubslot,
   dapConfig,
   decodeGsdml,
   diagnosisConfig,
@@ -60,6 +61,8 @@ import {
   moduleConfig,
   modulesForSlot,
   parseGsdml,
+  pluggedModule,
+  subslotsOf,
 } from '../profinet-gsdml';
 import {
   ProfinetScanDialogComponent,
@@ -82,6 +85,8 @@ interface SlotChoice {
   moduleId: string;
   options: GsdmlModule[];
   fixed: boolean;
+  /** The chosen module's subslots, such as an IO-Link master's ports. */
+  subslots: { place: GsdmlSubslot; submoduleId: string }[];
 }
 
 type ProfinetKeys = Array<ProfinetKey | ProfinetAttributeUpdate | ProfinetRpcConfig>;
@@ -150,6 +155,7 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     dataHoldFactor: [3, [Validators.required, Validators.min(1), Validators.max(255)]],
     pollPeriod: [PROFINET_DEFAULT_POLL_PERIOD_MS, [Validators.required, Validators.min(10)]],
     readIm0: [true],
+    sendParameters: [true],
     outputsEnabled: [false],
     recordWritesEnabled: [false],
     modules: [[] as ProfinetModuleConfig[], [(c: AbstractControl) => this.modulesValid(c)]],
@@ -191,6 +197,7 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
         dataHoldFactor: device.dataHoldFactor ?? 3,
         pollPeriod: device.pollPeriod ?? PROFINET_DEFAULT_POLL_PERIOD_MS,
         readIm0: device.readIm0 !== false,
+        sendParameters: device.sendParameters !== false,
         outputsEnabled: !!device.outputs?.enabled,
         recordWritesEnabled: !!device.recordWrites?.enabled,
         modules: device.modules ?? [],
@@ -231,6 +238,11 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
         label: `${m.slot}/${subslot} ${s.name || m.name || ''}${io ? ` (${io})` : ''}`,
       };
     }));
+  }
+
+  /** Whether the modules have parameters to send at all. */
+  get hasRecords(): boolean {
+    return this.modules.some(m => m.submodules.some(s => s.records?.length));
   }
 
   moduleIo(m: ProfinetModuleConfig): string {
@@ -289,6 +301,9 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     }
     if (f.assignIp) {
       result.assignIp = true;
+    }
+    if (!f.sendParameters) {
+      result.sendParameters = false;
     }
     if (this.gsdmlMeta) {
       result.gsdml = this.gsdmlMeta;
@@ -411,8 +426,27 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
         options,
         fixed: !!fixed,
         moduleId: fixed?.moduleId ?? kept?.id ?? used?.moduleId ?? '',
+        subslots: [],
       };
     }).filter(s => s.options.length);
+    imp.slots.forEach(choice => this.onModuleChosen(choice));
+  }
+
+  /** The chosen module's subslots, each with the submodules it takes. */
+  onModuleChosen(choice: SlotChoice): void {
+    const module = choice.options.find(m => m.id === choice.moduleId);
+    if (!module) {
+      choice.subslots = [];
+      return;
+    }
+    // What is plugged there already, when it is the same module.
+    const current = new Map(this.modules
+      .filter(m => m.slot === choice.slot && m.gsdmlId === module.id)
+      .flatMap(m => m.submodules.map(s => [subslotNumber(s.subslot), gsdmlNumber(`${s.submoduleIdent}`)] as const)));
+    choice.subslots = subslotsOf(this.gsdmlImport.doc, module).map(place => ({
+      place,
+      submoduleId: place.options.find(s => s.ident === current.get(place.subslot))?.id ?? place.usedId ?? '',
+    }));
   }
 
   get importPlacedCount(): number {
@@ -429,9 +463,11 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     const modules: ProfinetModuleConfig[] = [dapConfig(dap)];
     const placed: { slot: number; module: GsdmlModule }[] = [];
     for (const s of imp.slots) {
-      const module = s.options.find(m => m.id === s.moduleId);
-      if (module) {
-        modules.push(moduleConfig(module, s.slot));
+      const chosen = s.options.find(m => m.id === s.moduleId);
+      const module = chosen && pluggedModule(chosen, s.subslots);
+      // A module with nothing plugged in has no data to exchange.
+      if (module?.submodules.length) {
+        modules.push(...moduleConfig(module, s.slot));
         placed.push({ slot: s.slot, module });
       }
     }
