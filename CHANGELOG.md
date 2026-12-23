@@ -30,7 +30,10 @@ Sentient Gateway new enough to support them (named in the entry).
   mapping. **Import IODD** reads the sensor's own description file (the ZIP as
   downloaded) and adds one key for each value the sensor sends, named, in place
   of the port's raw bytes. It says so when the file is for another sensor than
-  the one the device reports.
+  the one the device reports. **More values, read on a schedule** lists what the
+  sensor knows but does not send by itself, such as crest factor or operating
+  hours: the gateway reads the ticked ones every 60 s, or as often as you say.
+  Needs the Sentient Gateway release after 4.19.0.
 - IO-Link Master: **Use for asset health** in the window of a vibration sensor.
   It says which values are the vibration and the temperature, and how often
   the raw waveform is recorded (SICK MPB10). The list shows the machine and

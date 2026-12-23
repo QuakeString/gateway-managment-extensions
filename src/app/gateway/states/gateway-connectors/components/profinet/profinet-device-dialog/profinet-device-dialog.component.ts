@@ -45,6 +45,7 @@ import {
   ProfinetArea,
   ProfinetAttributeUpdate,
   ProfinetDeviceConfig,
+  ProfinetIolinkRead,
   ProfinetKey,
   ProfinetModuleConfig,
   ProfinetRpcConfig,
@@ -206,11 +207,13 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     attributes: [[] as ProfinetKey[]],
     attributeUpdates: [[] as ProfinetAttributeUpdate[]],
     rpc: [[] as ProfinetRpcConfig[]],
+    iolinkReads: [[] as ProfinetIolinkRead[]],
   }, { validators: [(group: AbstractControl) => this.addressValid(group)] });
 
   /** The form's modules and time series, for what is computed from them. */
   private readonly modulesNow = signal<ProfinetModuleConfig[]>([]);
   readonly timeseriesNow = signal<ProfinetKey[]>([]);
+  readonly readsNow = signal<ProfinetIolinkRead[]>([]);
 
   private gsdmlMeta: { file?: string; dap?: string } | undefined;
   /** The device's diagnosis texts, from its GSDML: kept as they came. */
@@ -254,11 +257,13 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
         attributes: device.attributes ?? [],
         attributeUpdates: device.attributeUpdates ?? [],
         rpc: device.rpc ?? [],
+        iolinkReads: device.iolinkReads ?? [],
       }, { emitEvent: false });
       this.gsdmlMeta = device.gsdml;
       this.diagnosisTexts = { channelDiagnosis: device.channelDiagnosis, unitDiagnosis: device.unitDiagnosis };
     }
     this.modulesNow.set(this.modules);
+    this.readsNow.set((this.deviceForm.get('iolinkReads').value ?? []) as ProfinetIolinkRead[]);
     this.timeseriesNow.set((this.deviceForm.get('timeseries').value ?? []) as ProfinetKey[]);
     this.deviceForm.get('modules').valueChanges.pipe(takeUntilDestroyed())
       .subscribe(modules => this.modulesNow.set(modules ?? []));
@@ -352,6 +357,9 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
       attributeUpdates: f.attributeUpdates as ProfinetAttributeUpdate[],
       rpc: f.rpc as ProfinetRpcConfig[],
     };
+    if (f.iolinkReads?.length) {
+      result.iolinkReads = f.iolinkReads as ProfinetIolinkRead[];
+    }
     if (trim(f.ip)) {
       result.ip = trim(f.ip);
       result.netmask = trim(f.netmask) || '255.255.255.0';
@@ -755,11 +763,23 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     }
   }
 
-  onSensorKeys({ add, remove }: SensorKeys): void {
-    const control = this.deviceForm.get('timeseries');
-    const kept = (control.value as ProfinetKey[]).filter(k => !remove.includes(k));
-    control.setValue([...kept, ...add]);
+  onSensorKeys({ add, remove, reads }: SensorKeys): void {
+    if (add.length || remove.length) {
+      const control = this.deviceForm.get('timeseries');
+      const kept = (control.value as ProfinetKey[]).filter(k => !remove.includes(k));
+      control.setValue([...kept, ...add]);
+      control.markAsDirty();
+    }
+    if (reads.length) {
+      this.setReads([...this.readsNow(), ...reads]);
+    }
+  }
+
+  setReads(reads: ProfinetIolinkRead[]): void {
+    const control = this.deviceForm.get('iolinkReads');
+    control.setValue(reads);
     control.markAsDirty();
+    this.readsNow.set(reads);
   }
 
   // ── Keys ───────────────────────────────────────────────────────────────

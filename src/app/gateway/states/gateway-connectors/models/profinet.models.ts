@@ -112,6 +112,19 @@ export interface ProfinetAttributeUpdate extends ProfinetPlace {
   key: string;
 }
 
+/** A parameter of the sensor on an IO-Link port, read again and again. */
+export interface ProfinetIolinkRead {
+  /** The sensor's name for it. */
+  name?: string;
+  slot: number;
+  subslot: number;
+  index: number;
+  /** 60 unless given. */
+  periodSeconds?: number;
+  /** Their offsets count octets of the parameter. */
+  timeseries: Omit<ProfinetKey, 'slot'>[];
+}
+
 /** A named RPC: `write` (the default) sets an output from `params.value`, `read` answers with a value. */
 export interface ProfinetRpcConfig extends ProfinetPlace {
   method: string;
@@ -170,6 +183,7 @@ export interface ProfinetDeviceConfig {
   attributes: ProfinetKey[];
   attributeUpdates: ProfinetAttributeUpdate[];
   rpc: ProfinetRpcConfig[];
+  iolinkReads?: ProfinetIolinkRead[];
   outputs?: { enabled: boolean };
   recordWrites?: { enabled: boolean };
   /** Write the modules' records before the exchange starts; on unless false. */

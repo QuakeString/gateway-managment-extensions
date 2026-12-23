@@ -285,7 +285,8 @@
       <ng-container *ngIf="view === 'mapping'">
       <st-data-mapping [form]="deviceForm" [rows]="mappingRows" [panel]="keysPanel"
                        (panelOpen)="keysPopupClosed = !$event"></st-data-mapping>
-      <st-profinet-sensor-import *ngIf="ioLinkPorts().length" [ports]="ioLinkPorts()" [keys]="timeseriesNow()"
+      <st-profinet-sensor-import *ngIf="ioLinkPorts().length || readsNow().length" [ports]="ioLinkPorts()"
+                                 [keys]="timeseriesNow()" [reads]="readsNow()" (readsChange)="setReads($event)"
                                  (opened)="onSensorFile()" (keysChosen)="onSensorKeys($event)"></st-profinet-sensor-import>
       </ng-container>
     </div>

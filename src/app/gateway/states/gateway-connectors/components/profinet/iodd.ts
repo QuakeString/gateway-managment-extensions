@@ -14,13 +14,13 @@
 /// limitations under the License.
 ///
 
-import { ProfinetKey, ProfinetValueType, ProfinetPlace } from '../../models/public-api';
+import { ProfinetIolinkRead, ProfinetKey, ProfinetValueType, ProfinetPlace } from '../../models/public-api';
 
 /**
- * An IO-Link sensor's description file (IODD), as far as the values it
- * sends cyclically go: IO-Link Interface and System Specification,
- * "IODD 1.1". Used to name the values in a PROFINET IO-Link master's port,
- * which its GSDML knows only as a block of bytes.
+ * An IO-Link sensor's description file (IODD), as far as its values go:
+ * IO-Link Interface and System Specification, "IODD 1.1". Used to name the
+ * values in a PROFINET IO-Link master's port, which its GSDML knows only as a
+ * block of bytes, and to find those the sensor only gives when asked.
  */
 
 /** One value of the sensor's process data. */
@@ -42,15 +42,28 @@ export interface IoddProcessData {
   values: IoddValue[];
 }
 
+/** Values the sensor has but does not send: one read brings them all. */
+export interface IoddParameter {
+  index: number;
+  name: string;
+  /** As its description gives it, such as `mm/s`; empty if it does not. */
+  unit: string;
+  values: IoddValue[];
+}
+
 export interface IoddDocument {
   vendorName: string;
   deviceName: string;
   /** Names and product numbers of its variants, to tell the sensor by. */
   products: string[];
   processData: IoddProcessData[];
+  parameters: IoddParameter[];
 }
 
 type Text = (n: Element | undefined) => string;
+
+/** More than this is a recording or a table, not values to follow. */
+const MAX_ARRAY = 32;
 
 const MAX_XML = 20 * 1024 * 1024;
 
@@ -139,6 +152,33 @@ export function parseIodd(xml: string, parser: DOMParser = new DOMParser()): Iod
   const typeOf = (n: Element, own: string): Element | undefined =>
     child(n, own) ?? types.get(child(n, 'DatatypeRef')?.getAttribute('datatypeId') ?? '');
 
+  const scale = (n: Element | undefined) => ({ gradient: num(n, 'gradient'), offset: num(n, 'offset') });
+  /** The values in data of a type; `scaleOf` takes a subindex, 0 for the whole. */
+  const valuesOf = (type: Element, total: number, name: string,
+                    scaleOf: (subindex: number) => Pick<IoddValue, 'gradient' | 'offset'>): IoddValue[] => {
+    if (typeName(type) === 'RecordT') {
+      return children(type, 'RecordItem').map(item => {
+        const simple = typeOf(item, 'SimpleDatatype');
+        return {
+          name: text(child(item, 'Name')),
+          place: simple && placeOf(simple, num(item, 'bitOffset') ?? 0, total),
+          ...scaleOf(num(item, 'subindex')),
+        };
+      });
+    }
+    if (typeName(type) === 'ArrayT') {
+      const simple = typeOf(type, 'SimpleDatatype');
+      const each = simple && bitsOf(simple);
+      const count = num(type, 'count') ?? 0;
+      return each ? Array.from({ length: count }, (_, i) => ({
+        name: `${name} ${i + 1}`.trim(),
+        place: placeOf(simple, (count - 1 - i) * each, total),
+        ...scaleOf(i + 1),
+      })) : [];
+    }
+    return [{ name, place: placeOf(type, 0, total), ...scaleOf(0) }];
+  };
+
   const identity = find(root, 'DeviceIdentity');
   const variants = children(child(identity, 'DeviceVariantCollection'), 'DeviceVariant');
   const shown = children(find(root, 'ProcessDataRefCollection'), 'ProcessDataRef');
@@ -154,32 +194,9 @@ export function parseIodd(xml: string, parser: DOMParser = new DOMParser()): Iod
       // Bits that do not fill an octet are sent as a whole one.
       const total = Math.ceil(bits / 8) * 8;
       const info = shown.find(r => r.getAttribute('processDataId') === input.getAttribute('id'));
-      const scale = (n: Element | undefined) => ({ gradient: num(n, 'gradient'), offset: num(n, 'offset') });
-      const itemInfo = (subindex: number) => scale(children(info, 'ProcessDataRecordItemInfo')
-        .find(i => num(i, 'subindex') === subindex));
-      const inputName = text(child(input, 'Name'));
-      let values: IoddValue[];
-      if (typeName(type) === 'RecordT') {
-        values = children(type, 'RecordItem').map(item => {
-          const simple = typeOf(item, 'SimpleDatatype');
-          return {
-            name: text(child(item, 'Name')),
-            place: simple && placeOf(simple, num(item, 'bitOffset') ?? 0, total),
-            ...itemInfo(num(item, 'subindex')),
-          };
-        });
-      } else if (typeName(type) === 'ArrayT') {
-        const simple = typeOf(type, 'SimpleDatatype');
-        const each = simple && bitsOf(simple);
-        const count = num(type, 'count') ?? 0;
-        values = each ? Array.from({ length: count }, (_, i) => ({
-          name: `${inputName} ${i + 1}`.trim(),
-          place: placeOf(simple, (count - 1 - i) * each, total),
-          ...itemInfo(i + 1),
-        })) : [];
-      } else {
-        values = [{ name: inputName, place: placeOf(type, 0, total), ...scale(child(info, 'ProcessDataInfo')) }];
-      }
+      const values = valuesOf(type, total, text(child(input, 'Name')), subindex => scale(subindex
+        ? children(info, 'ProcessDataRecordItemInfo').find(i => num(i, 'subindex') === subindex)
+        : child(info, 'ProcessDataInfo')));
       const condition = child(pd, 'Condition');
       const variableId = condition?.getAttribute('variableId');
       const variable = variableId ? Array.from(root.getElementsByTagNameNS('*', 'Variable'))
@@ -196,7 +213,47 @@ export function parseIodd(xml: string, parser: DOMParser = new DOMParser()): Iod
     })
     .filter((pd): pd is IoddProcessData => !!pd);
 
+  // What the maker's own screens show, with its scaling. A parameter in
+  // none of them is not meant for users.
+  const menus = find(root, 'MenuCollection');
+  const refs = ['VariableRef', 'RecordItemRef'].flatMap(name =>
+    menus ? Array.from(menus.getElementsByTagNameNS('*', name)) : []);
+  const parameters = children(find(root, 'VariableCollection'), 'Variable').flatMap((v): IoddParameter[] => {
+    const id = v.getAttribute('id');
+    const type = typeOf(v, 'Datatype');
+    const index = num(v, 'index');
+    const name = text(child(v, 'Name'));
+    const description = text(child(v, 'Description'));
+    const shownAs = refs.filter(r => r.getAttribute('variableId') === id);
+    if (!type || index === undefined || v.getAttribute('accessRights') !== 'ro' || (menus && !shownAs.length)
+      // Reading it starts it afresh.
+      || /\bsince (the )?last read/i.test(`${name} ${description}`)
+      || (typeName(type) === 'ArrayT' && (num(type, 'count') ?? 0) > MAX_ARRAY)) {
+      return [];
+    }
+    const bits = typeName(type) === 'ArrayT'
+      ? (num(type, 'count') ?? 0) * (bitsOf(typeOf(type, 'SimpleDatatype') ?? type) ?? 0)
+      : bitsOf(type) ?? num(type, 'bitLength');
+    if (!bits) {
+      return [];
+    }
+    const values = valuesOf(type, Math.ceil(bits / 8) * 8, name, subindex => scale(
+      shownAs.find(r => (num(r, 'subindex') ?? 0) === subindex)
+      ?? shownAs.find(r => r.localName === 'VariableRef')))
+      // Texts do not change, and are no time series.
+      .filter(value => value.place && ![ProfinetValueType.STRING, ProfinetValueType.BYTES].includes(value.place.type as ProfinetValueType));
+    return values.length ? [{ index, name, unit: /^\[([^\]]+)]/.exec(description)?.[1].trim() ?? '', values }] : [];
+  });
+  // Standard to every IO-Link device: 0 is good, 1 to 4 need attention.
+  if (Array.from(root.getElementsByTagNameNS('*', 'StdVariableRef')).some(r => r.getAttribute('id') === 'V_DeviceStatus')) {
+    parameters.unshift({
+      index: 36, name: 'Device Status', unit: '',
+      values: [{ name: 'Device Status', place: { offset: 0, type: ProfinetValueType.UINT8 } }],
+    });
+  }
+
   return {
+    parameters,
     vendorName: identity?.getAttribute('vendorName') ?? '',
     deviceName: text(child(identity, 'DeviceName')),
     products: variants.flatMap(v => [text(child(v, 'Name')), v.getAttribute('productId') ?? '']).filter(p => p),
@@ -227,8 +284,42 @@ export function ioddSuggestKey(value: IoddValue): string {
   const bit = value.place?.type === ProfinetValueType.BOOL;
   const name = held && !bit ? held[2] : held ? `${held[1].replace(/^configurable\s+/i, '')} ${held[2]}` : value.name;
   const known = !bit && KNOWN_KEYS.find(k => k.name.test(name));
-  return known ? known.key
-    : name.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').toLowerCase() || 'value';
+  return known ? known.key : keyOf(name);
+}
+
+/** The key for a parameter's value: `TD - Crest fct. (current)`, `X` gives `crest_factor_x`. */
+export function ioddSuggestParameterKey(parameter: IoddParameter, value: IoddValue): string {
+  const name = parameter.name
+    .replace(/^[A-Z]{2} - /, '')
+    .replace(/\(\s*current\s*\)/i, '')
+    .replace(/\(\s*(max|min)imum since reset\s*\)/i, '$1')
+    .replace(/\bfct\./i, 'factor');
+  return keyOf(value.name.startsWith(parameter.name) ? name + value.name.slice(parameter.name.length) : `${name} ${value.name}`)
+    .replace(/(^|_)(max|min)imum(?=_|$)/g, '$1$2');
+}
+
+/** The schedule entry that reads these values of a parameter. */
+export function ioddRead(parameter: IoddParameter, chosen: { value: IoddValue; key: string }[],
+                         port: { slot: number; subslot: number }, periodSeconds: number): ProfinetIolinkRead {
+  return {
+    name: parameter.name,
+    slot: port.slot,
+    subslot: port.subslot,
+    index: parameter.index,
+    periodSeconds,
+    timeseries: chosen.map(({ value, key }) => ({ key, ...value.place, ...calibration(value) })),
+  };
+}
+
+function keyOf(name: string): string {
+  return name.normalize('NFKD').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '').toLowerCase() || 'value';
+}
+
+function calibration(value: IoddValue): Pick<ProfinetKey, 'multiplier' | 'adder'> {
+  return {
+    ...(value.gradient !== undefined && value.gradient !== 1 ? { multiplier: value.gradient } : {}),
+    ...(value.offset ? { adder: value.offset } : {}),
+  };
 }
 
 /** A key for `value` in the port at `slot`/`subslot`. */
@@ -238,8 +329,7 @@ export function ioddKey(value: IoddValue, key: string, slot: number, subslot: nu
     slot,
     subslot,
     ...value.place,
-    ...(value.gradient !== undefined && value.gradient !== 1 ? { multiplier: value.gradient } : {}),
-    ...(value.offset ? { adder: value.offset } : {}),
+    ...calibration(value),
   } as ProfinetKey;
 }
 
