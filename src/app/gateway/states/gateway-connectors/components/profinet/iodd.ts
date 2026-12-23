@@ -302,7 +302,7 @@ export function ioddSuggestParameterKey(parameter: IoddParameter, value: IoddVal
 }
 
 /** The schedule entry that reads these values of a parameter. */
-export function ioddRead(parameter: IoddParameter, chosen: { value: IoddValue; key: string }[],
+export function ioddRead(parameter: IoddParameter, chosen: { value: IoddValue; key: string; source?: Partial<ProfinetKey> }[],
                          port: { slot: number; subslot: number }, periodSeconds: number): ProfinetIolinkRead {
   return {
     name: parameter.name,
@@ -310,7 +310,8 @@ export function ioddRead(parameter: IoddParameter, chosen: { value: IoddValue; k
     subslot: port.subslot,
     index: parameter.index,
     periodSeconds,
-    timeseries: chosen.map(({ value, key }) => ({ key, ...value.place, ...calibration(value) })),
+    timeseries: chosen.map(({ value, key, source }) =>
+      source ? { ...source, key } as ProfinetIolinkRead['timeseries'][number] : { key, ...value.place, ...calibration(value) }),
   };
 }
 
@@ -334,6 +335,25 @@ export function ioddKey(value: IoddValue, key: string, slot: number, subslot: nu
     ...value.place,
     ...calibration(value),
   } as ProfinetKey;
+}
+
+/** An IODD's values, small enough to keep with the device: gzip in base64. */
+export async function packIodd(doc: IoddDocument): Promise<string> {
+  const packed = new Blob([JSON.stringify(doc)]).stream().pipeThrough(new CompressionStream('gzip'));
+  const bytes = new Uint8Array(await new Response(packed).arrayBuffer());
+  let text = '';
+  bytes.forEach(b => text += String.fromCharCode(b));
+  return btoa(text);
+}
+
+export async function unpackIodd(data: string): Promise<IoddDocument> {
+  const bytes = Uint8Array.from(atob(data), c => c.charCodeAt(0));
+  const doc = JSON.parse(await new Response(
+    new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).text()) as IoddDocument;
+  if (!Array.isArray(doc?.processData) || !Array.isArray(doc.parameters) || !Array.isArray(doc.products)) {
+    throw new Error('it was not kept in full');
+  }
+  return doc;
 }
 
 /**

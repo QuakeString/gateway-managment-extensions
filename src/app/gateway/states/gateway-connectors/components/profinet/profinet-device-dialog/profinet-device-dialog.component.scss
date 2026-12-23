@@ -131,3 +131,19 @@ table.profinet-modules {
     opacity: 0.7;
   }
 }
+
+.profinet-sensor, .profinet-sensor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.profinet-sensor-actions {
+  justify-content: flex-end;
+}
+
+.profinet-sensor-note {
+  font-size: 13px;
+  color: var(--tb-text-secondary, rgba(0, 0, 0, 0.54));
+}

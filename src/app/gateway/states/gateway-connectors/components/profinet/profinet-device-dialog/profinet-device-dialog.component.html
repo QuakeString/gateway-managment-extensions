@@ -285,9 +285,29 @@
       <ng-container *ngIf="view === 'mapping'">
       <st-data-mapping [form]="deviceForm" [rows]="mappingRows" [panel]="keysPanel"
                        (panelOpen)="keysPopupClosed = !$event"></st-data-mapping>
-      <st-profinet-sensor-import *ngIf="ioLinkPorts().length || readsNow().length" [ports]="ioLinkPorts()"
-                                 [keys]="timeseriesNow()" [reads]="readsNow()" (readsChange)="setReads($event)"
-                                 (opened)="onSensorFile()" (keysChosen)="onSensorKeys($event)"></st-profinet-sensor-import>
+      <div *ngIf="sensorPorts().length" class="tb-form-panel stroked">
+        <div class="tb-form-panel-title" tb-hint-tooltip-icon="{{ 'gateway.hints.profinet.sensor-import' | translate }}">{{ 'gateway.profinet-sensors' | translate }}</div>
+        <input #ioddFile type="file" accept=".zip,.xml" hidden (change)="onSensorFile(ioddFile)"/>
+        <div *ngFor="let p of sensorPorts()" class="tb-form-row space-between">
+          <div class="profinet-sensor">
+            <span>{{ p.title }}</span>
+            <span *ngIf="p.sensor" class="profinet-sensor-note">{{ p.sensor }}</span>
+          </div>
+          <div class="profinet-sensor-actions">
+            <span *ngIf="p.live || p.scheduled" class="profinet-sensor-note">{{ 'gateway.profinet-iodd-summary' | translate: { live: p.live, scheduled: p.scheduled } }}</span>
+            <button *ngIf="p.file; else noFile" mat-stroked-button color="primary" type="button" (click)="chooseSensorValues(p.port)">
+              <mat-icon>checklist</mat-icon>
+              {{ 'gateway.profinet-iodd-choose' | translate }}
+            </button>
+            <ng-template #noFile>
+              <button mat-stroked-button color="primary" type="button" (click)="importIodd(p.port, ioddFile)">
+                <mat-icon>upload_file</mat-icon>
+                {{ 'gateway.profinet-import-iodd' | translate }}
+              </button>
+            </ng-template>
+          </div>
+        </div>
+      </div>
       </ng-container>
     </div>
   </div>

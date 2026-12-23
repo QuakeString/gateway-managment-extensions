@@ -49,6 +49,7 @@ import {
   ProfinetKey,
   ProfinetModuleConfig,
   ProfinetRpcConfig,
+  ProfinetSensorFile,
   ProfinetValueKey,
 } from '../../../models/public-api';
 import {
@@ -71,7 +72,14 @@ import {
   pluggedModule,
   subslotsOf,
 } from '../profinet-gsdml';
-import { IoLinkPort, ProfinetSensorImportComponent, SensorKeys } from '../profinet-sensor-import/profinet-sensor-import.component';
+import {
+  IoLinkPort,
+  isAtPort,
+  portShortName,
+  ProfinetSensorDialogComponent,
+  ProfinetSensorDialogData,
+  ProfinetSensorDialogResult,
+} from '../profinet-sensor-dialog/profinet-sensor-dialog.component';
 import {
   ProfinetScanDialogComponent,
   ProfinetScanDialogData,
@@ -153,7 +161,6 @@ import { DataMappingComponent, DataMappingPanel, DataMappingRow } from '../../..
     CommonModule,
     SharedModule,
     DeviceProfileNameAutocompleteComponent,
-    ProfinetSensorImportComponent,
   ],
 })
 export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDeviceDialogComponent, ProfinetDeviceConfig> implements OnDestroy {
@@ -208,12 +215,16 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     attributeUpdates: [[] as ProfinetAttributeUpdate[]],
     rpc: [[] as ProfinetRpcConfig[]],
     iolinkReads: [[] as ProfinetIolinkRead[]],
+    sensorFiles: [[] as ProfinetSensorFile[]],
   }, { validators: [(group: AbstractControl) => this.addressValid(group)] });
 
   /** The form's modules and time series, for what is computed from them. */
   private readonly modulesNow = signal<ProfinetModuleConfig[]>([]);
   readonly timeseriesNow = signal<ProfinetKey[]>([]);
   readonly readsNow = signal<ProfinetIolinkRead[]>([]);
+  private readonly sensorFilesNow = signal<ProfinetSensorFile[]>([]);
+  /** The port whose IODD is being chosen. */
+  private sensorPort?: IoLinkPort;
 
   private gsdmlMeta: { file?: string; dap?: string } | undefined;
   /** The device's diagnosis texts, from its GSDML: kept as they came. */
@@ -258,12 +269,14 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
         attributeUpdates: device.attributeUpdates ?? [],
         rpc: device.rpc ?? [],
         iolinkReads: device.iolinkReads ?? [],
+        sensorFiles: device.sensorFiles ?? [],
       }, { emitEvent: false });
       this.gsdmlMeta = device.gsdml;
       this.diagnosisTexts = { channelDiagnosis: device.channelDiagnosis, unitDiagnosis: device.unitDiagnosis };
     }
     this.modulesNow.set(this.modules);
     this.readsNow.set((this.deviceForm.get('iolinkReads').value ?? []) as ProfinetIolinkRead[]);
+    this.sensorFilesNow.set((this.deviceForm.get('sensorFiles').value ?? []) as ProfinetSensorFile[]);
     this.timeseriesNow.set((this.deviceForm.get('timeseries').value ?? []) as ProfinetKey[]);
     this.deviceForm.get('modules').valueChanges.pipe(takeUntilDestroyed())
       .subscribe(modules => this.modulesNow.set(modules ?? []));
@@ -359,6 +372,9 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
     };
     if (f.iolinkReads?.length) {
       result.iolinkReads = f.iolinkReads as ProfinetIolinkRead[];
+    }
+    if (f.sensorFiles?.length) {
+      result.sensorFiles = f.sensorFiles as ProfinetSensorFile[];
     }
     if (trim(f.ip)) {
       result.ip = trim(f.ip);
@@ -742,9 +758,8 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
   // ── The sensors on an IO-Link master's ports ───────────────────────────
 
   /** The ports with data, for naming their sensors' values by an IODD. */
-  readonly ioLinkPorts = computed<IoLinkPort[]>(() => {
-    const reported = this.report()?.submodules ?? [];
-    return this.modulesNow().filter(m => Number(m.api) === IOLINK_API).flatMap(m => m.submodules
+  private readonly ioLinkPorts = computed<IoLinkPort[]>(() =>
+    this.modulesNow().filter(m => Number(m.api) === IOLINK_API).flatMap(m => m.submodules
       .map(s => ({ s, subslot: subslotNumber(s.subslot) }))
       // Subslot 1 is the master itself; its ports follow.
       .filter(({ s, subslot }) => subslot > 1 && s.inputLength > 0)
@@ -753,33 +768,77 @@ export class ProfinetDeviceDialogComponent extends DialogComponent<ProfinetDevic
         subslot,
         inputLength: s.inputLength,
         name: s.name || `${m.slot}/${subslot}`,
-        sensor: reported.find(r => r.slot === m.slot && r.subslot === subslot)?.orderId,
-      })));
-  });
+      }))));
 
-  onSensorFile(): void {
+  /** Empty for a device without IO-Link ports: nothing about sensors is shown. */
+  readonly sensorPorts = computed(() => this.ioLinkPorts().map(port => {
+    const file = this.sensorFilesNow().find(f => isAtPort(f, port));
+    // Only what was chosen by an IODD counts; the port's status has keys too.
+    const live = file ? this.timeseriesNow().filter(k => isAtPort(k, port) && k.area !== ProfinetArea.OUTPUT
+      && (k.offset ?? 0) < this.sensorBytes(port)).length : 0;
+    return {
+      port,
+      file,
+      title: file ? portShortName(port) : port.name,
+      sensor: file?.sensor ?? this.reportedSensor(port),
+      live,
+      scheduled: this.readsNow().filter(r => isAtPort(r, port)).reduce((sum, r) => sum + r.timeseries.length, 0),
+    };
+  }));
+
+  importIodd(port: IoLinkPort, input: HTMLInputElement): void {
+    this.sensorPort = port;
+    input.click();
+  }
+
+  onSensorFile(input: HTMLInputElement): void {
+    const file = input.files?.[0];
+    input.value = '';
+    if (file && this.sensorPort) {
+      this.openSensor({ port: this.sensorPort, file });
+    }
+  }
+
+  chooseSensorValues(port: IoLinkPort): void {
+    this.openSensor({ port, remembered: this.sensorFilesNow().find(f => isAtPort(f, port)) });
+  }
+
+  private openSensor(source: Pick<ProfinetSensorDialogData, 'port' | 'file' | 'remembered'>): void {
+    // The sensor's order number tells whether the file is the right one.
     if (!this.report()) {
       this.readReport();
     }
+    this.matDialog.open<ProfinetSensorDialogComponent, ProfinetSensorDialogData, ProfinetSensorDialogResult>(
+      ProfinetSensorDialogComponent, {
+        data: {
+          ...source,
+          sensor: computed(() => this.reportedSensor(source.port)),
+          keys: this.timeseriesNow(),
+          reads: this.readsNow(),
+        },
+        disableClose: true,
+        autoFocus: false,
+        maxWidth: '100vw',
+        panelClass: ['tb-dialog', 'tb-fullscreen-dialog'],
+      }).afterClosed().subscribe(result => {
+        if (!result) {
+          return;
+        }
+        const files = [...this.sensorFilesNow().filter(f => !isAtPort(f, source.port)), result.file];
+        this.deviceForm.patchValue({ timeseries: result.keys, iolinkReads: result.reads, sensorFiles: files });
+        this.deviceForm.markAsDirty();
+        this.readsNow.set(result.reads);
+        this.sensorFilesNow.set(files);
+      });
   }
 
-  onSensorKeys({ add, remove, reads }: SensorKeys): void {
-    if (add.length || remove.length) {
-      const control = this.deviceForm.get('timeseries');
-      const kept = (control.value as ProfinetKey[]).filter(k => !remove.includes(k));
-      control.setValue([...kept, ...add]);
-      control.markAsDirty();
-    }
-    if (reads.length) {
-      this.setReads([...this.readsNow(), ...reads]);
-    }
+  private reportedSensor(port: IoLinkPort): string | undefined {
+    return this.report()?.submodules.find(r => r.slot === port.slot && r.subslot === port.subslot)?.orderId;
   }
 
-  setReads(reads: ProfinetIolinkRead[]): void {
-    const control = this.deviceForm.get('iolinkReads');
-    control.setValue(reads);
-    control.markAsDirty();
-    this.readsNow.set(reads);
+  /** The port's data without the quality octet the master adds at its end. */
+  private sensorBytes(port: IoLinkPort): number {
+    return port.inputLength % 2 ? port.inputLength - 1 : port.inputLength;
   }
 
   // ── Keys ───────────────────────────────────────────────────────────────

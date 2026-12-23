@@ -125,6 +125,16 @@ export interface ProfinetIolinkRead {
   timeseries: Omit<ProfinetKey, 'slot'>[];
 }
 
+/** The description (IODD) of the sensor on an IO-Link port, for the form only. */
+export interface ProfinetSensorFile {
+  slot: number;
+  subslot: number;
+  /** The sensor's product name. */
+  sensor: string;
+  /** Its values, packed. */
+  data: string;
+}
+
 /** A named RPC: `write` (the default) sets an output from `params.value`, `read` answers with a value. */
 export interface ProfinetRpcConfig extends ProfinetPlace {
   method: string;
@@ -184,6 +194,7 @@ export interface ProfinetDeviceConfig {
   attributeUpdates: ProfinetAttributeUpdate[];
   rpc: ProfinetRpcConfig[];
   iolinkReads?: ProfinetIolinkRead[];
+  sensorFiles?: ProfinetSensorFile[];
   outputs?: { enabled: boolean };
   recordWrites?: { enabled: boolean };
   /** Write the modules' records before the exchange starts; on unless false. */
