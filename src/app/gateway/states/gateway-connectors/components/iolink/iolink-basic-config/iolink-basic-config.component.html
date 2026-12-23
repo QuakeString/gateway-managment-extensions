@@ -1,0 +1,107 @@
+<!--
+  Copyright © 2016-2025 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<mat-tab-group [formGroup]="basicFormGroup" (selectedIndexChange)="tab.set($event)">
+  <mat-tab label="{{ 'gateway.general' | translate }}">
+    <ng-container [ngTemplateOutlet]="generalTabContent"/>
+    <section class="tb-form-panel no-border no-padding padding-top">
+      <div class="tb-form-panel stroked">
+        <div class="tb-form-panel-title" tb-hint-tooltip-icon="{{ 'gateway.hints.iolink.master' | translate }}">
+          {{ 'gateway.iolink-master' | translate }}
+        </div>
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width tb-required">{{ 'gateway.iolink-ip-address' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput formControlName="host" placeholder="192.168.0.1"/>
+            <mat-icon matSuffix
+                      matTooltipPosition="above"
+                      matTooltipClass="tb-error-tooltip"
+                      [matTooltip]="'gateway.iolink-ip-address-required' | translate"
+                      *ngIf="basicFormGroup.get('host').invalid && basicFormGroup.get('host').touched"
+                      class="tb-error">
+              warning
+            </mat-icon>
+          </mat-form-field>
+          <button mat-stroked-button color="primary" type="button"
+                  (click)="testConnection()"
+                  [disabled]="testing() || basicFormGroup.get('host').invalid || !gatewayDeviceId">
+            {{ 'gateway.iolink-test-connection' | translate }}
+          </button>
+        </div>
+        <mat-progress-bar *ngIf="testing()" mode="indeterminate"></mat-progress-bar>
+        <div *ngIf="!testing() && testResult() as result" class="st-iolink-result tb-form-hint"
+             [class.tb-primary-fill]="result.ok" [class.st-iolink-failed]="!result.ok">
+          <mat-icon>{{ result.ok ? 'check_circle' : 'error_outline' }}</mat-icon>
+          <span>{{ result.text }}</span>
+        </div>
+        <div class="tb-form-row space-between column-xs" formGroupName="security">
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.iolink.sign-in' | translate }}">{{ 'gateway.iolink-sign-in' | translate }}</div>
+          <tb-toggle-select formControlName="type" appearance="fill">
+            <tb-toggle-option value="anonymous">{{ 'gateway.iolink-sign-in-none' | translate }}</tb-toggle-option>
+            <tb-toggle-option value="basic">{{ 'gateway.iolink-sign-in-password' | translate }}</tb-toggle-option>
+          </tb-toggle-select>
+        </div>
+        <ng-container *ngIf="basicFormGroup.get('security.type').value === 'basic'" formGroupName="security">
+          <div class="tb-form-row column-xs">
+            <div class="fixed-title-width">{{ 'gateway.username' | translate }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <input matInput formControlName="username" autocomplete="off" placeholder="{{ 'gateway.set' | translate }}"/>
+            </mat-form-field>
+          </div>
+          <div class="tb-form-row column-xs">
+            <div class="fixed-title-width">{{ 'gateway.password' | translate }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <input matInput type="password" formControlName="password" autocomplete="new-password" placeholder="{{ 'gateway.set' | translate }}"/>
+              <div class="tb-flex no-gap align-center fill-height" matSuffix>
+                <tb-toggle-password class="tb-flex align-center fill-height"></tb-toggle-password>
+              </div>
+            </mat-form-field>
+          </div>
+        </ng-container>
+      </div>
+      <div class="tb-form-panel stroked">
+        <mat-expansion-panel class="tb-settings">
+          <mat-expansion-panel-header>
+            <mat-panel-title>{{ 'gateway.advanced-connection-settings' | translate }}</mat-panel-title>
+          </mat-expansion-panel-header>
+          <div class="tb-form-panel no-border no-padding">
+            <div class="tb-form-row">
+              <mat-slide-toggle class="mat-slide" formControlName="tls">{{ 'gateway.iolink-https' | translate }}</mat-slide-toggle>
+            </div>
+            <div class="tb-form-row column-xs">
+              <div class="fixed-title-width">{{ 'gateway.port' | translate }}</div>
+              <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                <input matInput type="number" formControlName="port" [placeholder]="basicFormGroup.get('tls').value ? '443' : '80'"/>
+              </mat-form-field>
+            </div>
+            <div class="tb-form-row column-xs">
+              <div class="fixed-title-width">{{ 'gateway.iolink-timeout-ms' | translate }}</div>
+              <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                <input matInput type="number" formControlName="timeoutMs"/>
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-expansion-panel>
+      </div>
+    </section>
+  </mat-tab>
+  <mat-tab label="{{ 'gateway.iolink-sensors' | translate }}">
+    <st-iolink-sensors-table formControlName="devices"
+                             [gatewayDeviceId]="gatewayDeviceId"
+                             [connectorName]="connectorName"
+                             [connection]="connection()"
+                             [active]="tab() === 1"/>
+  </mat-tab>
+</mat-tab-group>

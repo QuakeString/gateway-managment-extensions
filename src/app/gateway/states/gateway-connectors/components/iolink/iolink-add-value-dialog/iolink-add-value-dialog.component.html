@@ -1,0 +1,107 @@
+<!--
+  Copyright © 2016-2025 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="st-iolink-dialog">
+  <mat-toolbar color="primary">
+    <h2>{{ (isSetting ? 'gateway.iolink-add-setting' : 'gateway.iolink-add-value') | translate }}</h2>
+    <span class="flex-1"></span>
+    <button mat-icon-button (click)="dialogRef.close(null)" type="button">
+      <mat-icon class="material-icons">close</mat-icon>
+    </button>
+  </mat-toolbar>
+  <div class="st-iolink-progress"><mat-progress-bar *ngIf="busy()" mode="indeterminate"></mat-progress-bar></div>
+  <div mat-dialog-content>
+    <div class="tb-form-panel no-border no-padding">
+      <ng-container *ngIf="isSetting">
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.iolink.setting-number' | translate }}">
+            {{ 'gateway.iolink-setting' | translate }}
+          </div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput [value]="settingText()" (input)="typed($any($event.target).value)"
+                   [placeholder]="(known().length ? 'gateway.iolink-setting-search' : 'gateway.iolink-setting-number') | translate"
+                   [matAutocomplete]="auto"/>
+            <mat-autocomplete #auto="matAutocomplete" class="tb-autocomplete" (optionSelected)="picked($event.option.value)">
+              <mat-option *ngFor="let p of options()" [value]="p.label">{{ p.label }}</mat-option>
+            </mat-autocomplete>
+          </mat-form-field>
+          <button mat-stroked-button color="primary" type="button" (click)="read()" [disabled]="busy() || index() === null">
+            {{ 'gateway.iolink-read' | translate }}
+          </button>
+        </div>
+        <div class="tb-form-table no-gap no-padding" *ngIf="found()?.length && !raw()">
+          <mat-checkbox color="primary" class="st-iolink-field" *ngFor="let f of found()" [checked]="f.on" (change)="toggle(f.address, $event.checked)">
+            <span class="st-iolink-field-name">{{ f.label }}</span>
+            <span class="st-iolink-field-live">{{ f.live }}</span>
+          </mat-checkbox>
+        </div>
+      </ng-container>
+
+      <ng-container *ngIf="raw()">
+        <div class="tb-form-hint tb-primary-fill">{{ (isSetting ? 'gateway.iolink-raw-setting-hint' : 'gateway.iolink-raw-value-hint') | translate }}</div>
+        <div class="tb-form-row column-xs" *ngIf="octets().length">
+          <div class="fixed-title-width">{{ 'gateway.iolink-raw-bytes' | translate }}</div>
+          <div class="st-iolink-bytes">{{ bytes() }}</div>
+        </div>
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width tb-required">{{ 'gateway.gw-key' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput [value]="key()" (input)="key.set($any($event.target).value)"/>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width">{{ 'gateway.iolink-kind' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <mat-select [value]="kind()" (selectionChange)="kindChanged($event.value)">
+              <mat-option *ngFor="let k of kinds" [value]="k">{{ 'gateway.iolink-kinds.' + k | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.iolink.bit' | translate }}">{{ 'gateway.iolink-bit' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput type="number" min="0" [value]="bit()" (input)="bit.set(+$any($event.target).value)"/>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row column-xs" *ngIf="kind() !== 'bool'">
+          <div class="fixed-title-width">{{ 'gateway.iolink-bits' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <mat-select *ngIf="kind() === 'float'" [value]="bits()" (selectionChange)="bits.set($event.value)">
+              <mat-option [value]="32">32</mat-option>
+              <mat-option [value]="64">64</mat-option>
+            </mat-select>
+            <input *ngIf="kind() !== 'float'" matInput type="number" min="1" [value]="bits()" (input)="bits.set(+$any($event.target).value)"/>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row column-xs" *ngIf="!isSetting && isNumber()">
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.iolink.multiplier' | translate }}">{{ 'gateway.multiplier' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput type="number" step="any" [value]="multiplier()" (input)="multiplier.set(+$any($event.target).value)"/>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row space-between column-xs">
+          <div class="fixed-title-width">{{ 'gateway.iolink-gives-now' | translate }}</div>
+          <div class="st-iolink-preview">{{ preview() || '–' }}</div>
+        </div>
+      </ng-container>
+
+      <div *ngIf="error() as error" class="st-iolink-error"><mat-icon>error_outline</mat-icon><span>{{ error }}</span></div>
+    </div>
+  </div>
+  <div mat-dialog-actions class="justify-end">
+    <button mat-button color="primary" type="button" (click)="dialogRef.close(null)">{{ 'gateway.gw-cancel' | translate }}</button>
+    <button mat-raised-button color="primary" type="button" (click)="save()" [disabled]="!valid()">{{ 'action.add' | translate }}</button>
+  </div>
+</div>

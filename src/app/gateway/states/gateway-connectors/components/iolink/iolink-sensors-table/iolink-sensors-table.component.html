@@ -1,0 +1,93 @@
+<!--
+  Copyright © 2016-2025 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="tb-form-panel no-border no-padding padding-top">
+  <div class="st-iolink-toolbar">
+    <span class="tb-form-panel-title">{{ 'gateway.iolink-sensors' | translate }}</span>
+    <span class="flex-1"></span>
+    <label class="st-iolink-search" *ngIf="rows().length">
+      <mat-icon>search</mat-icon>
+      <input type="text" [value]="search()" (input)="search.set($any($event.target).value)"
+             [placeholder]="'gateway.gw-search' | translate" [attr.aria-label]="'gateway.gw-search' | translate"/>
+    </label>
+    <button mat-stroked-button color="primary" type="button" (click)="scan()"
+            [disabled]="busy() || !connection().host || !gatewayDeviceId">
+      <mat-icon>travel_explore</mat-icon>
+      {{ 'gateway.iolink-find-sensors' | translate }}
+    </button>
+  </div>
+  <div class="st-iolink-progress"><mat-progress-bar *ngIf="busy()" mode="indeterminate"></mat-progress-bar></div>
+
+  <div *ngIf="error() as error" class="st-iolink-error">
+    <mat-icon>error_outline</mat-icon>
+    <span>{{ error }}</span>
+  </div>
+  <div *ngIf="!rows().length && !busy() && !error()" class="tb-form-hint tb-primary-fill tb-flex center">
+    {{ (connection().host ? 'gateway.iolink-find-hint' : 'gateway.iolink-address-first') | translate }}
+  </div>
+
+  <div class="st-iolink-table" *ngIf="rows().length">
+    <table mat-table [dataSource]="visibleRows()" [trackBy]="byPort" class="mat-elevation-z0">
+      <ng-container matColumnDef="port">
+        <th mat-header-cell *matHeaderCellDef>{{ 'gateway.port' | translate }}</th>
+        <td mat-cell *matCellDef="let row">
+          <span class="st-iolink-port">
+            <span class="st-iolink-dot" [class]="row.dot" [matTooltip]="row.statusText" matTooltipPosition="above"></span>{{ row.port }}
+          </span>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="sensor">
+        <th mat-header-cell *matHeaderCellDef>{{ 'gateway.iolink-sensor' | translate }}</th>
+        <td mat-cell *matCellDef="let row">
+          <div class="st-iolink-name" [title]="row.sensor" [class.st-iolink-faint]="!row.sensor">{{ row.sensor || row.statusText }}</div>
+          <div class="st-iolink-sub" *ngIf="row.note" [class.st-iolink-warn]="row.warn">{{ row.note }}</div>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="device">
+        <th mat-header-cell *matHeaderCellDef>{{ 'gateway.gw-device-name' | translate }}</th>
+        <td mat-cell *matCellDef="let row">{{ row.device?.deviceName }}</td>
+      </ng-container>
+      <ng-container matColumnDef="live">
+        <th mat-header-cell *matHeaderCellDef>{{ 'gateway.iolink-live' | translate }}</th>
+        <td mat-cell *matCellDef="let row">
+          <div *ngFor="let value of row.live" class="st-iolink-live" [title]="row.liveTitle">{{ value }}</div>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef></th>
+        <td mat-cell *matCellDef="let row" class="st-iolink-actions">
+          <ng-container *ngIf="row.device">
+            <button mat-icon-button type="button" (click)="$event.stopPropagation(); edit(row)" [matTooltip]="'gateway.gw-edit' | translate">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button type="button" (click)="$event.stopPropagation(); remove(row)" [matTooltip]="'gateway.gw-delete' | translate">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </ng-container>
+          <button *ngIf="!row.device && row.readable" mat-flat-button color="primary" type="button" (click)="$event.stopPropagation(); edit(row)">
+            {{ 'gateway.iolink-set-up' | translate }}
+          </button>
+          <button *ngIf="row.found?.status === 'off'" mat-stroked-button color="primary" type="button"
+                  (click)="$event.stopPropagation(); turnOn(row)" [disabled]="busy()">
+            {{ 'gateway.iolink-turn-on' | translate }}
+          </button>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
+      <tr mat-row *matRowDef="let row; columns: displayedColumns;" (click)="edit(row)"
+          [class.cursor-pointer]="row.device || row.readable"></tr>
+    </table>
+  </div>
+</div>

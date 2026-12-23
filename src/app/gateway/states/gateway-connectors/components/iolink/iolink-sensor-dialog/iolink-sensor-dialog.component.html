@@ -1,0 +1,173 @@
+<!--
+  Copyright © 2016-2025 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="st-iolink-dialog">
+  <mat-toolbar color="primary">
+    <h2>{{ title }}</h2>
+    <span class="flex-1"></span>
+    <button mat-icon-button (click)="cancel()" type="button">
+      <mat-icon class="material-icons">close</mat-icon>
+    </button>
+  </mat-toolbar>
+  <div mat-dialog-content>
+    <div class="tb-form-panel no-border no-padding">
+      <div *ngIf="notice" class="st-iolink-notice"><mat-icon>info_outline</mat-icon><span>{{ notice }}</span></div>
+
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width tb-required">{{ 'gateway.gw-device-name' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <input matInput [formControl]="deviceName"/>
+          <mat-icon matSuffix
+                    matTooltipPosition="above"
+                    matTooltipClass="tb-error-tooltip"
+                    [matTooltip]="(deviceName.hasError('taken') ? 'gateway.iolink-name-taken' : 'gateway.gw-device-name-required') | translate"
+                    *ngIf="deviceName.invalid"
+                    class="tb-error">
+            warning
+          </mat-icon>
+        </mat-form-field>
+      </div>
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width">{{ 'gateway.device-profile' | translate }}</div>
+        <div class="tb-flex no-gap">
+          <tb-device-profile-name-autocomplete [formControl]="deviceType"></tb-device-profile-name-autocomplete>
+        </div>
+      </div>
+
+      <div class="tb-form-panel stroked st-iolink-list">
+        <div class="st-iolink-list-head">
+          <span class="tb-form-panel-title" tb-hint-tooltip-icon="{{ 'gateway.hints.iolink.values' | translate }}">{{ 'gateway.iolink-values' | translate }}</span>
+          <span class="flex-1"></span>
+          <button mat-stroked-button color="primary" type="button" (click)="add('value')" *ngIf="!isInput">
+            <mat-icon>add</mat-icon>{{ 'gateway.iolink-add-value' | translate }}
+          </button>
+        </div>
+        <div *ngIf="noDescription()" class="tb-form-hint tb-primary-fill">{{ 'gateway.iolink-no-description' | translate }}</div>
+        <div *ngIf="error() as error" class="st-iolink-error"><mat-icon>error_outline</mat-icon><span>{{ error }}</span></div>
+        <div class="tb-form-table no-gap no-padding" *ngIf="values().length">
+          <div class="tb-form-table-header">
+            <mat-checkbox color="primary" class="st-col-on" [checked]="allOn()" [indeterminate]="!allOn() && someOn()"
+                          (change)="toggleAll($event.checked)" [aria-label]="'gateway.iolink-all-values' | translate"></mat-checkbox>
+            <div class="tb-form-table-header-cell st-col-name">{{ 'gateway.iolink-from-sensor' | translate }}</div>
+            <div class="tb-form-table-header-cell st-col-live">{{ 'gateway.iolink-live' | translate }}</div>
+            <div class="tb-form-table-header-cell st-col-key">{{ 'gateway.gw-key' | translate }}</div>
+            <div class="tb-form-table-header-cell st-col-as">{{ 'gateway.iolink-keep-as' | translate }}</div>
+            <div class="st-col-del"></div>
+          </div>
+          <div class="tb-form-table-body no-gap">
+            <div class="tb-form-table-row st-iolink-row" *ngFor="let row of values(); trackBy: byId" [class.st-off]="!row.on">
+              <mat-checkbox color="primary" class="st-col-on" [checked]="row.on" (change)="patch(row, {on: $event.checked})" [aria-label]="row.label"></mat-checkbox>
+              <div class="st-col-name" [title]="row.label">{{ row.label }}</div>
+              <div class="st-col-live" [title]="row.live">{{ row.live || '–' }}</div>
+              <mat-form-field class="tb-inline-field st-col-key" appearance="outline" subscriptSizing="dynamic">
+                <input matInput [value]="row.key" [title]="row.key" (input)="patch(row, {key: $any($event.target).value})" [disabled]="!row.on"
+                       [attr.aria-label]="'gateway.gw-key' | translate"/>
+                <mat-icon matSuffix class="tb-error" *ngIf="problem(row) as problem"
+                          matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                          [matTooltip]="problem | translate">warning</mat-icon>
+              </mat-form-field>
+              <mat-form-field class="tb-inline-field st-col-as" appearance="outline" subscriptSizing="dynamic">
+                <mat-select [value]="row.as" (selectionChange)="patch(row, {as: $event.value})" [disabled]="!row.on"
+                            [aria-label]="'gateway.iolink-keep-as' | translate">
+                  <mat-option value="timeseries">{{ 'gateway.gw-timeseries' | translate }}</mat-option>
+                  <mat-option value="attributes">{{ 'gateway.iolink-attribute' | translate }}</mat-option>
+                </mat-select>
+              </mat-form-field>
+              <div class="st-col-del">
+                <button *ngIf="row.own" mat-icon-button type="button" (click)="removeRow(row)" [matTooltip]="'gateway.gw-delete' | translate">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="!values().length && !error()" class="tb-form-hint">
+          {{ (loading() ? 'gateway.iolink-reading' : 'gateway.iolink-no-values') | translate }}
+        </div>
+      </div>
+
+      <div class="tb-form-panel stroked st-iolink-list" *ngIf="!isInput">
+        <div class="st-iolink-list-head">
+          <span class="tb-form-panel-title" tb-hint-tooltip-icon="{{ 'gateway.hints.iolink.settings' | translate }}">{{ 'gateway.iolink-settings' | translate }}</span>
+          <span class="flex-1"></span>
+          <button mat-stroked-button color="primary" type="button" (click)="add('setting')">
+            <mat-icon>add</mat-icon>{{ 'gateway.iolink-add-setting' | translate }}
+          </button>
+        </div>
+        <div class="tb-form-table no-gap no-padding" *ngIf="settings().length">
+          <div class="tb-form-table-header">
+            <div class="tb-form-table-header-cell st-col-name">{{ 'gateway.iolink-from-sensor' | translate }}</div>
+            <div class="tb-form-table-header-cell st-col-live">{{ 'gateway.iolink-now' | translate }}</div>
+            <div class="tb-form-table-header-cell st-col-key">{{ 'gateway.gw-key' | translate }}</div>
+            <div class="tb-form-table-header-cell st-col-as" tb-hint-tooltip-icon="{{ 'gateway.hints.iolink.writable' | translate }}">{{ 'gateway.iolink-writable' | translate }}</div>
+            <div class="st-col-del"></div>
+          </div>
+          <div class="tb-form-table-body no-gap">
+            <div class="tb-form-table-row st-iolink-row" *ngFor="let row of settings(); trackBy: byId">
+              <div class="st-col-name" [title]="row.label">{{ row.label }}</div>
+              <div class="st-col-live" [title]="row.live">{{ row.live || '–' }}</div>
+              <mat-form-field class="tb-inline-field st-col-key" appearance="outline" subscriptSizing="dynamic">
+                <input matInput [value]="row.key" [title]="row.key" (input)="patch(row, {key: $any($event.target).value})"
+                       [attr.aria-label]="'gateway.gw-key' | translate"/>
+                <mat-icon matSuffix class="tb-error" *ngIf="problem(row) as problem"
+                          matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                          [matTooltip]="problem | translate">warning</mat-icon>
+              </mat-form-field>
+              <div class="st-col-as">
+                <mat-slide-toggle class="mat-slide" [checked]="row.writable" (change)="patch(row, {writable: $event.checked})"
+                                  [aria-label]="'gateway.iolink-writable' | translate"></mat-slide-toggle>
+              </div>
+              <div class="st-col-del">
+                <button mat-icon-button type="button" (click)="removeRow(row)" [matTooltip]="'gateway.gw-delete' | translate">
+                  <mat-icon>delete</mat-icon>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="!settings().length" class="tb-form-hint">{{ 'gateway.iolink-no-settings' | translate }}</div>
+      </div>
+
+      <div class="tb-form-panel stroked">
+        <mat-expansion-panel class="tb-settings">
+          <mat-expansion-panel-header>
+            <mat-panel-title>{{ 'gateway.iolink-reading-periods' | translate }}</mat-panel-title>
+          </mat-expansion-panel-header>
+          <div class="tb-form-panel no-border no-padding">
+            <div class="tb-form-row column-xs">
+              <div class="fixed-title-width">{{ 'gateway.iolink-poll-period' | translate }}</div>
+              <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                <input matInput type="number" [formControl]="pollPeriod"/>
+              </mat-form-field>
+            </div>
+            <div class="tb-form-row column-xs" *ngIf="!isInput">
+              <div class="fixed-title-width">{{ 'gateway.iolink-parameter-period' | translate }}</div>
+              <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                <input matInput type="number" [formControl]="parameterPeriod"/>
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-expansion-panel>
+      </div>
+    </div>
+  </div>
+  <div mat-dialog-actions class="justify-end">
+    <button mat-button color="primary" type="button" (click)="cancel()">{{ 'gateway.gw-cancel' | translate }}</button>
+    <button mat-raised-button color="primary" type="button" (click)="save()"
+            [disabled]="deviceName.invalid || pollPeriod.invalid || parameterPeriod.invalid || anyProblem()">
+      {{ (data.device ? 'action.update' : 'action.add') | translate }}
+    </button>
+  </div>
+</div>

@@ -400,6 +400,16 @@
               (initialized)="basicConfigInitSubject.next()"
             />
           </ng-container>
+          <ng-container *ngSwitchCase="ConnectorType.IOLINK">
+            <st-iolink-basic-config
+              class="h-full"
+              formControlName="basicConfig"
+              [generalTabContent]="generalTabContent"
+              [gatewayDeviceId]="$safeNavigationMigration(device?.id)"
+              [connectorName]="$safeNavigationMigration(connectorForm.get('name')?.value)"
+              (initialized)="basicConfigInitSubject.next()"
+            />
+          </ng-container>
           <ng-container *ngSwitchCase="ConnectorType.PROFINET">
             <tb-profinet-basic-config
               class="h-full"

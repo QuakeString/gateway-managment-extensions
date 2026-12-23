@@ -1,0 +1,12 @@
+{
+  "4.19.0": {
+    "host": "",
+    "port": null,
+    "tls": false,
+    "timeoutMs": 5000,
+    "security": {
+      "type": "anonymous"
+    },
+    "devices": []
+  }
+}
