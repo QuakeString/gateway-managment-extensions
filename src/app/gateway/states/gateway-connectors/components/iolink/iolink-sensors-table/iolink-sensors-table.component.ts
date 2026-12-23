@@ -32,6 +32,7 @@ import {
   IoLinkScan,
   iolinkCall,
   iolinkFormatValue,
+  iolinkSortValues,
 } from '../../../models/public-api';
 import { searchFilter } from '../../../../../shared/models/fuzzy-search';
 import { IoLinkSensorDialogComponent, IoLinkSensorDialogData } from '../iolink-sensor-dialog/iolink-sensor-dialog.component';
@@ -261,7 +262,7 @@ export class IoLinkSensorsTableComponent implements ControlValueAccessor {
         statusText: this.translate.instant(`gateway.iolink-status.${status}`),
         note,
         warn,
-        live: found?.hasDescription ? (found.values ?? []).slice(0, 2).map(v => iolinkFormatValue(v)) : [],
+        live: found?.hasDescription ? iolinkSortValues(found.values ?? []).slice(0, 2).map(v => iolinkFormatValue(v)) : [],
       };
     });
   }

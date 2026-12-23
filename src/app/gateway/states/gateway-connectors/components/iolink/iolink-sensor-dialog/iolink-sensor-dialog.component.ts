@@ -37,6 +37,8 @@ import {
   IoLinkValue,
   iolinkCall,
   iolinkFormatValue,
+  iolinkIsSpare,
+  iolinkSortValues,
   iolinkSuggestKey,
   iolinkValueName,
 } from '../../../models/public-api';
@@ -284,11 +286,12 @@ export class IoLinkSensorDialogComponent extends DialogComponent<IoLinkSensorDia
   /** Live values into the rows; the ones not set up yet join the list. */
   private show(values: IoLinkValue[], described: boolean): void {
     this.noDescription.set(described === false);
-    // A sensor that is set up for the first time starts with everything on.
+    // A sensor that is set up for the first time starts with everything on
+    // that means something.
     const fresh = !this.data.device;
     this.rows.update((rows) => {
       const result = [...rows];
-      for (const value of values) {
+      for (const value of iolinkSortValues(values)) {
         const label = iolinkValueName(value) || this.translate.instant('gateway.iolink-raw-data');
         const live = iolinkFormatValue(value);
         let known = false;
@@ -305,7 +308,7 @@ export class IoLinkSensorDialogComponent extends DialogComponent<IoLinkSensorDia
             label,
             live,
             key: iolinkSuggestKey({ ...value, name: value.name || 'raw_data' }, result.map(r => r.key)),
-            on: fresh,
+            on: fresh && !iolinkIsSpare(value),
           }));
         }
       }

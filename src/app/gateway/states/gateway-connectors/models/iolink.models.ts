@@ -126,10 +126,25 @@ export function iolinkValueName(value: Pick<IoLinkValue, 'name' | 'address'>): s
   return (value.name || '').replace(/_+/g, ' ').replace(/\s*\.\s*/g, ' / ').trim();
 }
 
-/** The key a value gets until the user names it. */
+/** A field its maker left without a meaning. */
+export function iolinkIsSpare(value: Pick<IoLinkValue, 'name'>): boolean {
+  return /unused|reserved/i.test(value.name || '');
+}
+
+/** Measurements first, then the on/off bits, then the spare fields. */
+export function iolinkSortValues(values: IoLinkValue[]): IoLinkValue[] {
+  const rank = (v: IoLinkValue) => iolinkIsSpare(v) ? 2 : typeof v.value === 'boolean' ? 1 : 0;
+  return [...values].sort((a, b) => rank(a) - rank(b));
+}
+
+/**
+ * The key a value gets until the user names it. Some makers number a field
+ * and name what it holds by default (`Value_0__default__v_RMS__X_`): the key
+ * is what it holds.
+ */
 export function iolinkSuggestKey(value: Pick<IoLinkValue, 'name' | 'address'>, taken: string[]): string {
   const base = (value.name || value.address.split(/[:@]/)[0])
-    .replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '') || 'value';
+    .replace(/^value_*\d+_+default_+(?=.*\p{L})/iu, '').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '') || 'value';
   let key = base;
   for (let n = 2; taken.includes(key); n++) {
     key = `${base}_${n}`;
