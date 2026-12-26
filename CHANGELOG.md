@@ -70,6 +70,8 @@ Sentient Gateway new enough to support them (named in the entry).
   left out.
 
 ### Changed
+- Launch command of a new gateway: `docker compose up -d`, so the gateway keeps
+  running when the terminal is closed. The steps say in plain words what to do.
 - Connector type IO-Link is named **IO-Link Master**: the connector talks to
   the master over the network, not IO-Link itself. Saved connectors are not
   affected.
