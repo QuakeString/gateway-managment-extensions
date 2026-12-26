@@ -13,6 +13,28 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Added
+- PROFINET and EtherCAT: the **Interface** field lists the gateway's network
+  interfaces with their address and whether a cable is connected. Typing a name
+  still works. Needs the Sentient Gateway release after 4.19.0.
+- PROFINET **Import GSDML**: devices whose modules take different submodules,
+  such as an IO-Link master (SICK SIG300). Each port is listed with the
+  submodules it can hold; the keys are named after the port. **Send the
+  modules' parameters when connecting** can be turned off for a device that
+  another system configures. Needs the Sentient Gateway release after 4.19.0.
+- PROFINET **Import GSDML** selects the modules and ports the device reports,
+  with the sensor's order number beside its port. Any of them can be changed;
+  **Select as on the device** goes back to the report. If the ports are
+  already set up on the device, their settings are kept. Needs the Sentient
+  Gateway release after 4.19.0.
+- PROFINET: **Sensors on the ports** in the data mapping of an IO-Link
+  master's device; other devices do not show it. **Import IODD** reads the
+  sensor's own description file (the ZIP as downloaded) and opens a window to
+  choose its values. **Live values** get one named key each, in place of the
+  port's raw bytes. **On a schedule** lists what the sensor knows but does not
+  send by itself, such as crest factor or operating hours; the gateway reads
+  the ticked ones every 60 s, or as often as you say. The description is kept
+  with the device, so **Choose values** changes the choice later without the
+  file. Needs the Sentient Gateway release after 4.19.0.
 - IO-Link Master: **Use for asset health** in the window of a vibration sensor.
   It says which values are the vibration and the temperature, and how often
   the raw waveform is recorded (SICK MPB10). The list shows the machine and
@@ -38,6 +60,17 @@ Sentient Gateway new enough to support them (named in the entry).
   given value. Needs the Sentient Gateway release after 4.18.5.
 
 ### Fixed
+- Connectors: switching a connector off no longer fills its form with an old
+  copy, such as the settings of a deleted connector with the same name.
+- Gateway versions from 4.10 were taken for older than 4.3: with 4.19 a new
+  PROFINET or DNP3 connector with **Use defaults** came up empty, and with 4.10
+  to 4.18 PROFINET, DNP3 and settings that need 4.3 or later were not offered.
+- A connector that cannot be saved yet says why beside **Save**.
+- PROFINET: a connector can be saved with only its interface, so that **Scan
+  network** can find the first device. The scan says when the connector is not
+  running.
+- Key sheet, every connector: **Add key**, **Cancel** and **Apply** stay at the
+  bottom of the window, and only the table scrolls.
 - OPC UA server: the security policy **None** could not be chosen, showed as an
   empty field, and was not taken over from **Discover**.
 - OPC UA **Browse server** for scheduled method calls listed tags that cannot

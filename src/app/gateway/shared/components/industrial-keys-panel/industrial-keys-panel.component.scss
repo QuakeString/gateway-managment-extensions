@@ -274,6 +274,18 @@
   }
 }
 
+/* The connector's own panel around this one takes the window's height too.
+   Without it the sheet is as tall as its rows and the buttons follow the
+   last row, or are far below the window with many keys. */
+::ng-deep .industrial-keys-fullscreen-pane {
+  tb-industrial-keys-panel,
+  *:has(> tb-industrial-keys-panel) {
+    display: block !important;
+    width: 100% !important;
+    height: 100% !important;
+  }
+}
+
 /* Full screen without the spreadsheet (fullscreenAsList): the pane fills the
    window, edge to edge, like the one the spreadsheet opens. */
 ::ng-deep .cdk-overlay-pane.st-keys-list-fullscreen-pane {
@@ -307,13 +319,6 @@
     border: none !important;
     border-radius: 0 !important;
     box-shadow: none !important;
-  }
-
-  tb-industrial-keys-panel,
-  *:has(> tb-industrial-keys-panel) {
-    display: block !important;
-    width: 100% !important;
-    height: 100% !important;
   }
 }
 

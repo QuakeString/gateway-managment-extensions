@@ -21,6 +21,7 @@ import { SharedModule } from '@shared/public-api';
 import { EtherCatBasicConfig } from '../../../models/public-api';
 import { GatewayConnectorBasicConfigDirective } from '../../../abstract/public-api';
 import { EtherCatDevicesTableComponent } from '../ethercat-devices-table/ethercat-devices-table.component';
+import { NetworkInterfaceFieldComponent } from '../../../../../shared/components/network-interface-field/network-interface-field.component';
 
 @Component({
   selector: 'tb-ethercat-basic-config',
@@ -39,7 +40,7 @@ import { EtherCatDevicesTableComponent } from '../ethercat-devices-table/etherca
     },
   ],
   standalone: true,
-  imports: [CommonModule, SharedModule, EtherCatDevicesTableComponent],
+  imports: [CommonModule, SharedModule, EtherCatDevicesTableComponent, NetworkInterfaceFieldComponent],
   styleUrls: ['./ethercat-basic-config.component.scss'],
 })
 export class EtherCatBasicConfigComponent extends GatewayConnectorBasicConfigDirective<EtherCatBasicConfig, EtherCatBasicConfig> {

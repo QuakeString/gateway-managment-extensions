@@ -95,6 +95,25 @@
 
 .profinet-import {
   gap: 8px;
+
+  .profinet-subslot {
+    margin-left: 24px;
+  }
+
+  .profinet-report {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+
+    .tb-form-hint {
+      flex: 1 1 240px;
+    }
+  }
+
+  .profinet-on-device {
+    margin-top: -4px;
+  }
 }
 
 table.profinet-modules {
@@ -111,4 +130,20 @@ table.profinet-modules {
     font-weight: 500;
     opacity: 0.7;
   }
+}
+
+.profinet-sensor, .profinet-sensor-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.profinet-sensor-actions {
+  justify-content: flex-end;
+}
+
+.profinet-sensor-note {
+  font-size: 13px;
+  color: var(--tb-text-secondary, rgba(0, 0, 0, 0.54));
 }

@@ -534,7 +534,8 @@
           </mat-tab>
         </mat-tab-group>
       </ng-template>
-      <div class="flex justify-end">
+      <div class="flex items-center justify-end gap-4">
+        <span *ngIf="saveHint as hint" class="st-save-hint">{{ hint | translate }}</span>
         <button mat-raised-button color="primary"
                 type="button"
                 [disabled]="!connectorForm.dirty || connectorForm.invalid"

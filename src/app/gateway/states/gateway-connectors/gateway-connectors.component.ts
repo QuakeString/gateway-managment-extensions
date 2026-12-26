@@ -803,6 +803,17 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
     }
   }
 
+  /** Why an edited connector cannot be saved, beside the greyed button. */
+  get saveHint(): string | null {
+    if (!this.connectorForm.dirty || !this.connectorForm.invalid) {
+      return null;
+    }
+    const basic = this.connectorForm.get('basicConfig');
+    const noDevice = this.connectorForm.get('mode').value === ConfigurationModes.BASIC
+      && basic.invalid && Array.isArray(basic.value?.devices) && !basic.value.devices.length;
+    return noDevice ? 'gateway.save-needs-device' : 'gateway.save-needs-fields';
+  }
+
   private setInitialConnectorValues(connector: GatewayConnector): void {
     const {basicConfig, mode, enableRemoteLogging, ...initialConnector} = connector;
     this.toggleReportStrategy(connector);
@@ -1173,7 +1184,9 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
   }
 
   private setClientData(data: PageData<GatewayAttributeData>): void {
-    if (this.initialConnector) {
+    // The gateway does not report a disabled connector again: its client copy
+    // may be old, even of a deleted connector that had the same name.
+    if (this.initialConnector && this.activeConnectors.includes(this.initialConnector.name)) {
       const clientConnectorData = data.data.find(attr => attr.key === this.initialConnector.name);
       if (clientConnectorData) {
         clientConnectorData.value = typeof clientConnectorData.value === 'string' ?

@@ -22,18 +22,11 @@
         <div class="tb-form-row column-xs">
           <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.ethercat.interface' | translate }}">{{ 'gateway.ethercat-interface' | translate }}</div>
           <div class="tb-flex no-gap">
-            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
-              <input matInput formControlName="interface" placeholder="eth1"/>
-              <mat-icon matSuffix
-                        matTooltipPosition="above"
-                        matTooltipClass="tb-error-tooltip"
-                        [matTooltip]="'gateway.ethercat-interface-required' | translate"
-                        *ngIf="basicFormGroup.get('interface').hasError('required')
-                                             && basicFormGroup.get('interface').touched"
-                        class="tb-error">
-                warning
-              </mat-icon>
-            </mat-form-field>
+            <st-network-interface-field class="tb-flex no-gap"
+                                       [control]="$any(basicFormGroup.get('interface'))"
+                                       [gatewayDeviceId]="gatewayDeviceId"
+                                       placeholder="eth1"
+                                       [requiredText]="'gateway.ethercat-interface-required' | translate"/>
           </div>
         </div>
         <div class="tb-form-row column-xs">

@@ -112,6 +112,29 @@ export interface ProfinetAttributeUpdate extends ProfinetPlace {
   key: string;
 }
 
+/** A parameter of the sensor on an IO-Link port, read again and again. */
+export interface ProfinetIolinkRead {
+  /** The sensor's name for it. */
+  name?: string;
+  slot: number;
+  subslot: number;
+  index: number;
+  /** 60 unless given. */
+  periodSeconds?: number;
+  /** Their offsets count octets of the parameter. */
+  timeseries: Omit<ProfinetKey, 'slot'>[];
+}
+
+/** The description (IODD) of the sensor on an IO-Link port, for the form only. */
+export interface ProfinetSensorFile {
+  slot: number;
+  subslot: number;
+  /** The sensor's product name. */
+  sensor: string;
+  /** Its values, packed. */
+  data: string;
+}
+
 /** A named RPC: `write` (the default) sets an output from `params.value`, `read` answers with a value. */
 export interface ProfinetRpcConfig extends ProfinetPlace {
   method: string;
@@ -141,6 +164,7 @@ export interface ProfinetSubmoduleConfig {
 export interface ProfinetModuleConfig {
   slot: number;
   moduleIdent: number | string;
+  /** 0 unless its submodules belong to a profile's API. */
   api?: number;
   submodules: ProfinetSubmoduleConfig[];
   /** The GSDML's name and ID for it, for the form only. */
@@ -169,8 +193,12 @@ export interface ProfinetDeviceConfig {
   attributes: ProfinetKey[];
   attributeUpdates: ProfinetAttributeUpdate[];
   rpc: ProfinetRpcConfig[];
+  iolinkReads?: ProfinetIolinkRead[];
+  sensorFiles?: ProfinetSensorFile[];
   outputs?: { enabled: boolean };
   recordWrites?: { enabled: boolean };
+  /** Write the modules' records before the exchange starts; on unless false. */
+  sendParameters?: boolean;
   readIm0?: boolean;
   /** The GSDML's names of the device's error types (ChannelDiagList). */
   channelDiagnosis?: { errorType: number | string; name: string; help?: string }[];
@@ -201,7 +229,7 @@ export enum ProfinetValueKey {
 }
 
 /** The RPC methods every device answers; a configured RPC may not use them. */
-export const PROFINET_RESERVED_RPCS = ['readRecord', 'writeRecord', 'readIm0', 'status'];
+export const PROFINET_RESERVED_RPCS = ['readRecord', 'writeRecord', 'readIolink', 'writeIolink', 'readIm0', 'status'];
 
 /** Send clock 1 ms × the reduction ratio; powers of two. */
 export const PROFINET_REDUCTION_RATIOS = [1, 2, 4, 8, 16, 32, 64, 128, 256, 512];

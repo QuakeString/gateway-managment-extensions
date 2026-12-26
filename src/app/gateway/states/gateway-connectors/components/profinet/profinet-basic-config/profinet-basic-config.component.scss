@@ -21,5 +21,11 @@
   .mat-mdc-tab-group, .mat-mdc-tab-body-wrapper {
     height: 100%;
   }
+
+  // Long names go on a second line instead of being cut off; the connectors
+  // page's own rule for these labels is the more specific one.
+  .tb-form-row .fixed-title-width {
+    white-space: normal !important;
+  }
 }
 

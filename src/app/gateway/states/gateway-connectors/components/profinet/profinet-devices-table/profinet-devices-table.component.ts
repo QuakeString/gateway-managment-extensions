@@ -101,8 +101,10 @@ export class ProfinetDevicesTableComponent implements ControlValueAccessor, Vali
 
   registerOnTouched(_: () => void): void {}
 
+  /** No device is fine: the scan that finds the first one needs the
+   *  connector saved and running on its interface. */
   validate(): ValidationErrors | null {
-    return this.devices.length > 0 ? null : { devices: { valid: false } };
+    return null;
   }
 
   getModuleCount(device: ProfinetDeviceConfig): number {

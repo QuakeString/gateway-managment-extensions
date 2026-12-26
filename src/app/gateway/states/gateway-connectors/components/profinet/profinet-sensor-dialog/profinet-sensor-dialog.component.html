@@ -1,0 +1,193 @@
+<!--
+
+    Copyright © 2016-2026 The SENTIENT Authors
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+
+-->
+<div class="st-sensor-dialog">
+  <mat-toolbar color="primary">
+    <h2>{{ 'gateway.profinet-sensor-title' | translate: { port: portName } }}</h2>
+    <span class="flex-1"></span>
+    @if (iodd()) {
+      <tb-toggle-select class="st-sensor-switch" appearance="fill" [ngModel]="view()" (ngModelChange)="view.set($event)">
+        <tb-toggle-option value="live">{{ 'gateway.profinet-iodd-live' | translate }}</tb-toggle-option>
+        <tb-toggle-option value="schedule">{{ 'gateway.profinet-iodd-scheduled' | translate }}</tb-toggle-option>
+      </tb-toggle-select>
+    }
+    <button mat-icon-button type="button" class="st-sensor-full" (click)="toggleFull()"
+            [matTooltip]="(full() ? 'gateway.keys-exit-fullscreen' : 'gateway.keys-fullscreen') | translate">
+      <mat-icon>{{ full() ? 'fullscreen_exit' : 'fullscreen' }}</mat-icon>
+    </button>
+    <button mat-icon-button type="button" (click)="cancel()" [attr.aria-label]="'gateway.gw-cancel' | translate">
+      <mat-icon>close</mat-icon>
+    </button>
+  </mat-toolbar>
+  @if (busy()) {
+    <mat-progress-bar color="warn" mode="indeterminate"></mat-progress-bar>
+  }
+  <div mat-dialog-content class="st-sensor-content">
+    <input #file type="file" accept=".zip,.xml" hidden (change)="onFile(file)"/>
+    <div class="tb-form-row space-between st-sensor-file">
+      <div class="st-sensor-product">
+        @if (iodd(); as doc) {
+          <span>{{ doc.products[0] || doc.deviceName }}</span><span class="st-sensor-note">{{ doc.vendorName }}</span>
+        } @else {
+          <span class="st-sensor-note">{{ 'gateway.profinet-iodd-none' | translate }}</span>
+        }
+      </div>
+      <button mat-stroked-button color="primary" type="button" (click)="file.click()">
+        <mat-icon>upload_file</mat-icon>
+        {{ (iodd() ? 'gateway.profinet-iodd-other-file' : 'gateway.profinet-import-iodd') | translate }}
+      </button>
+    </div>
+    @if (error()) {
+      <div class="tb-form-hint tb-error">{{ 'gateway.profinet-iodd-error' | translate: { error: error() } }}</div>
+    }
+    @if (otherSensor()) {
+      <div class="tb-form-hint tb-error">{{ 'gateway.profinet-iodd-other-sensor' | translate: { sensor: data.sensor() } }}</div>
+    }
+    @if (iodd(); as doc) {
+      @if (view() === 'live') {
+        @if (tooLong()) {
+          <div class="tb-form-hint tb-error">{{ 'gateway.profinet-iodd-too-long' | translate: { length: processData().length, available: port.inputLength } }}</div>
+        }
+        @if (doc.processData.length > 1) {
+          <div class="tb-form-row space-between">
+            <div>{{ 'gateway.profinet-iodd-setting' | translate }}</div>
+            <mat-form-field class="st-sensor-variant" appearance="outline" subscriptSizing="dynamic">
+              <mat-select [value]="variant()" (selectionChange)="showVariant($event.value)">
+                @for (pd of doc.processData; track $index) {
+                  <mat-option [value]="$index">{{ pd.condition || $index + 1 }}</mat-option>
+                }
+              </mat-select>
+            </mat-form-field>
+          </div>
+        }
+        <div class="tb-form-table no-padding no-gap st-sensor-table">
+          <div class="tb-form-table-header">
+            <div class="st-col-check"></div>
+            <div class="tb-form-table-header-cell st-col-name">{{ 'gateway.profinet-iodd-value' | translate }}</div>
+            <div class="tb-form-table-header-cell st-col-place">{{ 'gateway.profinet-iodd-place' | translate }}</div>
+            <div class="tb-form-table-header-cell st-col-key">{{ 'gateway.gw-key' | translate }}</div>
+          </div>
+          <div class="tb-form-table-body no-gap st-sensor-body">
+            @for (row of shownRows(); track row.value) {
+              <div class="tb-form-table-row st-sensor-row" [class.st-off]="!row.selected">
+                <mat-checkbox class="st-col-check" [checked]="row.selected" [disabled]="!row.value.place"
+                              [aria-label]="row.value.name" (change)="change(row, { selected: $event.checked })"></mat-checkbox>
+                <div class="st-col-name">{{ row.value.name || '—' }}</div>
+                <div class="st-col-place">{{ row.place }}</div>
+                <div class="st-col-key">
+                @if (row.value.place) {
+                <mat-form-field class="tb-inline-field no-gap" appearance="outline" subscriptSizing="dynamic">
+                  <input matInput [value]="row.key" [disabled]="!row.selected" [attr.aria-label]="'gateway.gw-key' | translate"
+                         [attr.aria-invalid]="!!nameError(row)" (input)="change(row, { key: $any($event.target).value })">
+                  @if (nameError(row); as problem) {
+                    <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                              [matTooltip]="problem | translate">warning</mat-icon>
+                  }
+                </mat-form-field>
+                } @else {
+                  <span class="st-sensor-note">{{ 'gateway.profinet-iodd-unsupported' | translate }}</span>
+                }
+                </div>
+              </div>
+            } @empty {
+              <div class="tb-form-table-row st-sensor-row st-sensor-note">{{ 'gateway.profinet-iodd-no-live' | translate }}</div>
+            }
+            @if (spareCount()) {
+              <button mat-button color="primary" type="button" class="st-sensor-more" (click)="showSpare.set(true)">
+                {{ 'gateway.profinet-iodd-show-spare' | translate: { count: spareCount() } }}
+              </button>
+            }
+          </div>
+        </div>
+        @if (byDefault()) {
+          <div class="tb-form-hint">{{ 'gateway.profinet-iodd-default' | translate }}</div>
+        }
+        @if (rawKeys.length) {
+          <mat-checkbox [checked]="removeRaw()" (change)="removeRaw.set($event.checked)">
+            {{ 'gateway.profinet-iodd-remove-raw' | translate: { key: rawKeys[0].key } }}
+          </mat-checkbox>
+        }
+      } @else {
+        <div class="st-sensor-tools">
+          <mat-form-field class="tb-inline-field st-sensor-search" appearance="outline" subscriptSizing="dynamic">
+            <mat-icon matPrefix>search</mat-icon>
+            <input matInput [value]="search()" [placeholder]="'gateway.profinet-iodd-search' | translate"
+                   [attr.aria-label]="'gateway.profinet-iodd-search' | translate" (input)="search.set($any($event.target).value)">
+          </mat-form-field>
+          <div tb-hint-tooltip-icon="{{ 'gateway.hints.profinet.sensor-schedule' | translate }}">{{ 'gateway.profinet-iodd-period' | translate }}</div>
+          <mat-form-field class="tb-inline-field st-sensor-period" appearance="outline" subscriptSizing="dynamic">
+            <input matInput type="number" min="1" max="86400" step="1" [value]="period()"
+                   [attr.aria-label]="'gateway.profinet-iodd-period' | translate" [attr.aria-invalid]="!validPeriod(period())"
+                   (input)="setPeriod(+$any($event.target).value)">
+            <span matSuffix>s</span>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-table no-padding no-gap st-sensor-table">
+          <div class="tb-form-table-body no-gap st-sensor-body">
+            @for (row of shownParameters(); track row.parameter.index) {
+              <div class="tb-form-table-row st-sensor-row st-sensor-parameter">
+                <mat-checkbox class="st-col-check" [checked]="row.selected" [aria-label]="row.parameter.name"
+                              (change)="selectParameter(row, $event.checked)"></mat-checkbox>
+                <div class="st-col-name">{{ row.parameter.name }}@if (row.parameter.unit) {<span class="st-sensor-unit">{{ row.parameter.unit }}</span>}</div>
+                @if (row.selected) {
+                  <mat-form-field class="tb-inline-field st-sensor-period" appearance="outline" subscriptSizing="dynamic">
+                    <input matInput type="number" min="1" max="86400" step="1" [value]="row.period"
+                           [attr.aria-label]="'gateway.profinet-iodd-period' | translate" [attr.aria-invalid]="!validPeriod(row.period)"
+                           (input)="changeParameter(row, { period: +$any($event.target).value })">
+                    <span matSuffix>s</span>
+                  </mat-form-field>
+                } @else if (row.parameter.values.length > 1) {
+                  <span class="st-sensor-note">{{ 'gateway.profinet-iodd-values' | translate: { count: row.parameter.values.length } }}</span>
+                }
+              </div>
+              @if (row.selected) {
+                @for (v of row.values; track v.value) {
+                  <div class="tb-form-table-row st-sensor-row st-sensor-nested" [class.st-off]="!v.selected">
+                    <mat-checkbox class="st-col-check" [checked]="v.selected" [aria-label]="v.value.name"
+                                  (change)="changeValue(row, v, { selected: $event.checked })"></mat-checkbox>
+                    <div class="st-col-name">{{ v.value.name || '—' }}</div>
+                    <div class="st-col-place">{{ v.place }}</div>
+                    <div class="st-col-key">
+                <mat-form-field class="tb-inline-field no-gap" appearance="outline" subscriptSizing="dynamic">
+                  <input matInput [value]="v.key" [disabled]="!v.selected" [attr.aria-label]="'gateway.gw-key' | translate"
+                         [attr.aria-invalid]="!!nameError(v)" (input)="changeValue(row, v, { key: $any($event.target).value })">
+                  @if (nameError(v); as problem) {
+                    <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                              [matTooltip]="problem | translate">warning</mat-icon>
+                  }
+                </mat-form-field>
+                    </div>
+                  </div>
+                }
+              }
+            } @empty {
+              <div class="tb-form-table-row st-sensor-row st-sensor-note">{{ 'gateway.profinet-iodd-no-match' | translate }}</div>
+            }
+          </div>
+        </div>
+      }
+    }
+  </div>
+  <div mat-dialog-actions class="st-sensor-actions">
+    @if (iodd()) {
+      <span class="st-sensor-note">{{ 'gateway.profinet-iodd-summary' | translate: { live: liveChosen().length, scheduled: scheduleCount() } }}</span>
+    }
+    <span class="flex-1"></span>
+    <button mat-button color="primary" type="button" (click)="cancel()">{{ 'gateway.gw-cancel' | translate }}</button>
+    <button mat-raised-button color="primary" type="button" [disabled]="!canApply()" (click)="apply()">{{ 'action.apply' | translate }}</button>
+  </div>
+</div>
