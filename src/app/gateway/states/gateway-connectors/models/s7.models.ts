@@ -142,6 +142,22 @@ export interface S7DeviceConfig {
   programCheckMs?: number;
   /** S7CommPlus: open the session the way TIA Portal does rather than as an HMI. */
   engineeringSession?: boolean;
+  /** S7CommPlus: send the PLC's identity and RUN/STOP as attributes (gateway default true). */
+  plcInfo?: boolean;
+  /** S7CommPlus: how often RUN/STOP is checked, ms (gateway default 5000). */
+  stateCheckMs?: number;
+  /** S7CommPlus: raise the PLC's own alarms on the device (gateway default off). */
+  plcAlarms?: S7AlarmsConfig;
+}
+
+export type S7AlarmSeverity = 'CRITICAL' | 'MAJOR' | 'MINOR' | 'WARNING' | 'INDETERMINATE';
+
+export interface S7AlarmsConfig {
+  enabled: boolean;
+  /** The PLC's alarms carry no severity SENTIENT knows (gateway default MAJOR). */
+  severity?: S7AlarmSeverity;
+  /** Windows language id of the alarm texts; without it English, then any. */
+  language?: number;
 }
 
 export interface S7BasicConfig {

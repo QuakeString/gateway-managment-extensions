@@ -38,7 +38,7 @@ import {
   DeviceViewSwitchComponent,
   initialDeviceDialogView,
 } from '../../../../../shared/public-api';
-import { S7DataKey, S7DeviceConfig, S7PlcModel, S7Protocol, S7RedundancyConfig, S7RpcConfig, S7ValueKey, S7_PLUS_CAPABLE_MODELS, S7_REDUNDANCY_CAPABLE_MODELS } from '../../../models/public-api';
+import { S7AlarmSeverity, S7DataKey, S7DeviceConfig, S7PlcModel, S7Protocol, S7RedundancyConfig, S7RpcConfig, S7ValueKey, S7_PLUS_CAPABLE_MODELS, S7_REDUNDANCY_CAPABLE_MODELS } from '../../../models/public-api';
 import { S7_BROWSE_DIALOG_SIZE, S7BrowseDialogComponent, S7BrowseDialogData, S7BrowseResult } from '../s7-browse-dialog/s7-browse-dialog.component';
 import { S7DataKeysPanelComponent } from '../s7-data-keys-panel/s7-data-keys-panel.component';
 import { TimeSyncDialogComponent } from '../../../../../shared/components/time-sync-dialog/time-sync-dialog.component';
@@ -70,6 +70,25 @@ export class S7DeviceDialogComponent extends DialogComponent<S7DeviceDialogCompo
   readonly plcModels = Object.values(S7PlcModel);
   readonly S7ValueKey = S7ValueKey;
   readonly S7Protocol = S7Protocol;
+  readonly alarmSeverities: S7AlarmSeverity[] = ['CRITICAL', 'MAJOR', 'MINOR', 'WARNING', 'INDETERMINATE'];
+  /** Languages of a TIA project, by the Windows id the PLC knows them under. */
+  alarmLanguages: { id: number; name: string }[] = [
+    { id: 1033, name: 'English (United States)' },
+    { id: 2057, name: 'English (United Kingdom)' },
+    { id: 1031, name: 'Deutsch' },
+    { id: 1036, name: 'Français' },
+    { id: 1034, name: 'Español' },
+    { id: 1040, name: 'Italiano' },
+    { id: 1046, name: 'Português (Brasil)' },
+    { id: 1043, name: 'Nederlands' },
+    { id: 1045, name: 'Polski' },
+    { id: 1055, name: 'Türkçe' },
+    { id: 1049, name: 'Русский' },
+    { id: 1081, name: 'हिन्दी' },
+    { id: 2052, name: '中文 (简体)' },
+    { id: 1041, name: '日本語' },
+    { id: 1042, name: '한국어' },
+  ];
   isEdit: boolean;
   keysPopupClosed = true;
   supportsRedundancy = false;
@@ -116,6 +135,13 @@ export class S7DeviceDialogComponent extends DialogComponent<S7DeviceDialogCompo
     subscriptionCycleMs: [100, [Validators.min(10), Validators.max(60000)]],
     programCheckMs: [30000, [Validators.min(1000)]],
     engineeringSession: [false],
+    plcInfo: [true],
+    stateCheckMs: [5000, [Validators.min(1000)]],
+    plcAlarms: this.fb.group({
+      enabled: [false],
+      severity: ['MAJOR' as S7AlarmSeverity],
+      language: [null as number | null],
+    }),
   });
 
   /** Connection or data mapping: a saved device opens on its data mapping. */
@@ -145,6 +171,21 @@ export class S7DeviceDialogComponent extends DialogComponent<S7DeviceDialogCompo
         this.deviceForm.get('protocol').setValue(S7Protocol.S7COMM, { emitEvent: false });
       }
     }
+
+    // A language set in the configuration file stays selectable.
+    const language = data.device?.plcAlarms?.language;
+    if (language && !this.alarmLanguages.some(l => l.id === language)) {
+      this.alarmLanguages = [...this.alarmLanguages, { id: language, name: String(language) }];
+    }
+    const stateCheck = this.deviceForm.get('stateCheckMs');
+    const followPlcInfo = (on: boolean) => on ? stateCheck.enable({ emitEvent: false }) : stateCheck.disable({ emitEvent: false });
+    followPlcInfo(this.deviceForm.get('plcInfo').value);
+    this.deviceForm.get('plcInfo').valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(on => {
+        followPlcInfo(on);
+        this.cdr.markForCheck();
+      });
 
     // Track whether current model supports redundancy
     this._updateRedundancySupport(this.deviceForm.get('model').value as S7PlcModel);
@@ -288,6 +329,17 @@ export class S7DeviceDialogComponent extends DialogComponent<S7DeviceDialogCompo
         if (!result.engineeringSession) {
           delete result.engineeringSession;
         }
+        if (result.plcInfo !== false) {
+          delete result.plcInfo;
+        }
+        if (!result.stateCheckMs || result.stateCheckMs === 5000) {
+          delete result.stateCheckMs;
+        }
+        if (!result.plcAlarms?.enabled) {
+          delete result.plcAlarms;
+        } else if (!result.plcAlarms.language) {
+          delete result.plcAlarms.language;
+        }
         // Redundancy is S7comm only; the PLC clock works over both.
         delete result.redundancy;
       } else {
@@ -298,6 +350,9 @@ export class S7DeviceDialogComponent extends DialogComponent<S7DeviceDialogCompo
         delete result.subscriptionCycleMs;
         delete result.programCheckMs;
         delete result.engineeringSession;
+        delete result.plcInfo;
+        delete result.stateCheckMs;
+        delete result.plcAlarms;
       }
       // Strip redundancy config if not enabled to keep JSON clean
       if (!result.redundancy?.enabled) {

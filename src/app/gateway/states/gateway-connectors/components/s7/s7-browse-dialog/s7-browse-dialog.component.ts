@@ -14,7 +14,7 @@
 /// limitations under the License.
 ///
 
-import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, ElementRef, Inject, OnDestroy, ViewChild } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, computed, ElementRef, Inject, OnDestroy, signal, ViewChild } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { FormControl } from '@angular/forms';
 import { CommonModule } from '@angular/common';
@@ -61,7 +61,17 @@ export interface S7BrowseTag {
   name: string;
   type: string;
   accessSequence: string;
+  /** The comment typed in TIA Portal. */
+  comment?: string;
 }
+
+export interface S7DataBlock {
+  name: string;
+  number: number;
+}
+
+/** More data blocks than this are found with the filter, not by scrolling. */
+const SHOWN_BLOCKS = 300;
 
 export interface S7BrowseResult {
   /** New keys: `tag` the name as TIA Portal shows it, `address` the quoted TIA name. */
@@ -145,8 +155,29 @@ export class S7BrowseDialogComponent implements AfterViewInit, OnDestroy {
   }
   @ViewChild('searchInput') searchInput: ElementRef<HTMLInputElement>;
 
+  /** The data blocks to browse instead of the whole program: listed, ticked, and the ones last browsed. */
+  readonly emptyBlocks: ReadonlySet<string> = new Set<string>();
+  readonly blocksOpen = signal(false);
+  readonly blocks = signal<S7DataBlock[]>([]);
+  readonly blocksLoading = signal(false);
+  readonly blocksError = signal<string | null>(null);
+  readonly blockSearch = signal('');
+  readonly pickedBlocks = signal<ReadonlySet<string>>(this.emptyBlocks);
+  readonly chosenBlocks = signal<ReadonlySet<string>>(this.emptyBlocks);
+  readonly withComments = signal(false);
+  /** Whether the gateway can read this PLC's comments; an older gateway does not say. */
+  readonly commentsSupported = signal(false);
+  readonly commentsError = signal<string | null>(null);
+  private readonly matchingBlocks = computed(() => {
+    const query = this.blockSearch().trim();
+    return query ? searchFilter(this.blocks(), query, b => [b.name, `DB${b.number}`]) : this.blocks();
+  });
+  readonly shownBlocks = computed(() => this.matchingBlocks().slice(0, SHOWN_BLOCKS));
+  readonly hiddenBlocks = computed(() => this.matchingBlocks().length - this.shownBlocks().length);
+
   private existing: Set<string>;
   private sub: Subscription;
+  private blocksSub: Subscription;
   private searchSub: Subscription;
 
   constructor(
@@ -159,12 +190,10 @@ export class S7BrowseDialogComponent implements AfterViewInit, OnDestroy {
     this.existing = new Set((data.existingAddresses || []).map(a => a.replace(/"/g, '')));
     this.targetCategory = data.targetCategory || 'timeseries';
     this.configuredPin = normalizeS7Fingerprint(data.connection?.tls?.certificateFingerprint);
-    if (this.targetCategory === 'rpc') {
-      this.displayedColumns = ['select', 'name', 'rpcMode', 'type', 'block'];
-    }
+    this.showColumns(false);
     // Forgiving: words in any order, separators ignored, near misses ranked last
     // (shared/models/fuzzy-search.ts, the same rules as SENTIENT's key search).
-    this.dataSource.filterPredicate = (tag, text) => searchMatches(text, tag.name);
+    this.dataSource.filterPredicate = (tag, text) => searchMatches(text, tag.name) || (!!tag.comment && searchMatches(text, tag.comment));
     // Natural order, so member_2 comes before member_10.
     const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
     this.dataSource.sortData = (tags, sort) => {
@@ -176,7 +205,7 @@ export class S7BrowseDialogComponent implements AfterViewInit, OnDestroy {
       }
       // While searching, the closer matches come first; the column order holds within each.
       const query = this.dataSource.filter;
-      return query ? searchFilter(sorted, query, tag => [tag.name]) : sorted;
+      return query ? searchFilter(sorted, query, tag => tag.comment ? [tag.name, tag.comment] : [tag.name]) : sorted;
     };
     this.searchSub = this.textSearch.valueChanges.pipe(debounceTime(150)).subscribe(() => this.filter());
     this.browse();
@@ -188,6 +217,7 @@ export class S7BrowseDialogComponent implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.sub?.unsubscribe();
+    this.blocksSub?.unsubscribe();
     this.searchSub?.unsubscribe();
   }
 
@@ -196,27 +226,25 @@ export class S7BrowseDialogComponent implements AfterViewInit, OnDestroy {
     this.loading = true;
     this.error = null;
     this.cd.markForCheck();
-    const rpcBody = {
-      method: 's7_browse',
-      params: { ...this.data.connection, connectorName: this.data.connectorName },
-      // A large program's type information takes seconds to send.
-      timeout: 90000,
-    };
-    this.sub = this.deviceService.sendTwoWayRpcCommand(this.data.gatewayDeviceId, rpcBody).subscribe({
+    const chosen = this.chosenBlocks();
+    const params = chosen.size ? { dataBlocks: [...chosen], comments: this.withComments() } : {};
+    this.sub = this.ask(params).subscribe({
       next: (response: any) => {
         const body = response?.result ?? response ?? {};
         this.loading = false;
-        if (body.success === false || body.code === 404) {
-          this.error = body.error?.includes('no running connector')
-            ? this.translate.instant('gateway.s7plus.connector-not-running')
-            : body.error || this.translate.instant('gateway.s7plus.browse-failed');
-        } else {
+        this.error = this.errorOf(body);
+        if (!this.error) {
           this.fingerprint = body.certificateFingerprint ?? null;
           if (this.configuredPin && normalizeS7Fingerprint(this.fingerprint) === this.configuredPin) {
             this.pin = this.fingerprint;
           }
           this.truncated = !!body.truncated;
-          this.dataSource.data = Array.isArray(body.tags) ? body.tags : [];
+          this.readBlocks(body);
+          this.commentsError.set(body.commentsError || null);
+          const tags: S7BrowseTag[] = Array.isArray(body.tags) ? body.tags : [];
+          // A gateway that does not know `dataBlocks` sends the whole program.
+          this.dataSource.data = chosen.size ? tags.filter(t => chosen.has(this.blockOf(t))) : tags;
+          this.showColumns(this.dataSource.data.some(t => !!t.comment));
           this.filter();
         }
         this.cd.markForCheck();
@@ -227,6 +255,82 @@ export class S7BrowseDialogComponent implements AfterViewInit, OnDestroy {
         this.cd.markForCheck();
       },
     });
+  }
+
+  /** Ask the gateway for a browse of the PLC the dialog is about. */
+  private ask(params: { dataBlocks?: string[]; comments?: boolean; blocksOnly?: boolean }) {
+    return this.deviceService.sendTwoWayRpcCommand(this.data.gatewayDeviceId, {
+      method: 's7_browse',
+      params: { ...this.data.connection, connectorName: this.data.connectorName, ...params },
+      // A large program's type information takes seconds to send.
+      timeout: 90000,
+    });
+  }
+
+  private errorOf(body: any): string | null {
+    if (body.success !== false && body.code !== 404) {
+      return null;
+    }
+    return body.error?.includes('no running connector')
+      ? this.translate.instant('gateway.s7plus.connector-not-running')
+      : body.error || this.translate.instant('gateway.s7plus.browse-failed');
+  }
+
+  private showColumns(comments: boolean): void {
+    this.displayedColumns = [
+      'select', 'name', ...(this.targetCategory === 'rpc' ? ['rpcMode'] : []), ...(comments ? ['comment'] : []), 'type', 'block',
+    ];
+  }
+
+  private readBlocks(body: any): void {
+    const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
+    const blocks: S7DataBlock[] = Array.isArray(body.dataBlocks) ? body.dataBlocks : [];
+    this.blocks.set([...blocks].sort((a, b) => collator.compare(a.name, b.name)));
+    this.commentsSupported.set(!!body.commentsSupported);
+    this.blocksError.set(null);
+  }
+
+  /** Opens the list of data blocks, asking the PLC for it when no browse has brought it yet. */
+  toggleBlocks(): void {
+    this.blocksOpen.set(!this.blocksOpen());
+    if (!this.blocksOpen()) {
+      return;
+    }
+    this.pickedBlocks.set(this.chosenBlocks());
+    if (this.blocks().length || this.blocksLoading()) {
+      return;
+    }
+    this.blocksLoading.set(true);
+    this.blocksError.set(null);
+    this.blocksSub = this.ask({ blocksOnly: true }).subscribe({
+      next: (response: any) => {
+        const body = response?.result ?? response ?? {};
+        const error = this.errorOf(body);
+        this.blocksLoading.set(false);
+        error ? this.blocksError.set(error) : this.readBlocks(body);
+      },
+      error: () => {
+        this.blocksLoading.set(false);
+        this.blocksError.set(this.translate.instant('gateway.s7plus.gateway-unreachable'));
+      },
+    });
+  }
+
+  pickBlock(name: string, picked: boolean): void {
+    const next = new Set(this.pickedBlocks());
+    picked ? next.add(name) : next.delete(name);
+    this.pickedBlocks.set(next);
+  }
+
+  /** Browses the ticked data blocks, or the whole program when none is. */
+  browseChosen(): void {
+    this.chosenBlocks.set(this.pickedBlocks());
+    this.blocksOpen.set(false);
+    this.browse();
+  }
+
+  trackByBlock(_index: number, block: S7DataBlock): string {
+    return block.name;
   }
 
   filter(): void {

@@ -21,6 +21,11 @@
             [class.active]="searchOpen" [matTooltip]="'gateway.s7plus.search' | translate">
       <mat-icon>search</mat-icon>
     </button>
+    <button mat-icon-button type="button" (click)="toggleBlocks()" [class.active]="blocksOpen() || chosenBlocks().size > 0"
+            [attr.aria-expanded]="blocksOpen()"
+            [matTooltip]="(chosenBlocks().size ? 'gateway.s7plus.blocks-chosen' : 'gateway.s7plus.blocks-choose') | translate:{ count: chosenBlocks().size }">
+      <mat-icon>filter_list</mat-icon>
+    </button>
     <button *ngIf="fingerprint" mat-icon-button type="button" (click)="togglePin()"
             [matTooltip]="(pinSaved ? 'gateway.s7plus.pin-saved-hint' : pin ? 'gateway.s7plus.pinned-hint' : 'gateway.s7plus.pin-hint') | translate:{ fingerprint: fingerprint }"
             matTooltipClass="st-s7-pin-tooltip">
@@ -44,6 +49,39 @@
     <input #searchInput class="search-input" [formControl]="textSearch"
            [placeholder]="'gateway.s7plus.search-placeholder' | translate"
            (keydown.escape)="$event.stopPropagation(); closeSearch()">
+  </div>
+
+  <div class="blocks-expand" [class.st-open]="blocksOpen()" [attr.inert]="blocksOpen() ? null : ''">
+    <div class="blocks-panel">
+      <div class="blocks-head">
+        <mat-icon class="search-icon">search</mat-icon>
+        <input #blockInput class="search-input" [value]="blockSearch()" (input)="blockSearch.set(blockInput.value)"
+               [placeholder]="'gateway.s7plus.blocks-filter' | translate">
+        <mat-checkbox *ngIf="commentsSupported()" [checked]="withComments()" (change)="withComments.set($event.checked)"
+                      [matTooltip]="'gateway.s7plus.blocks-comments-hint' | translate">
+          {{ 'gateway.s7plus.blocks-comments' | translate }}
+        </mat-checkbox>
+        <button mat-button type="button" color="primary" [disabled]="!pickedBlocks().size" (click)="pickedBlocks.set(emptyBlocks)">
+          {{ 'gateway.s7plus.blocks-clear' | translate }}
+        </button>
+        <button mat-stroked-button type="button" color="primary" (click)="browseChosen()">
+          {{ (pickedBlocks().size ? 'gateway.s7plus.blocks-browse' : 'gateway.s7plus.blocks-browse-all') | translate:{ count: pickedBlocks().size } }}
+        </button>
+      </div>
+      <div class="blocks-list">
+        <div *ngIf="blocksLoading()" class="blocks-state">
+          <mat-spinner diameter="18"></mat-spinner>
+          <span>{{ 'gateway.s7plus.blocks-loading' | translate }}</span>
+        </div>
+        <div *ngIf="blocksError() as message" class="blocks-state blocks-error">{{ message }}</div>
+        <mat-checkbox *ngFor="let block of shownBlocks(); trackBy: trackByBlock" [checked]="pickedBlocks().has(block.name)"
+                      (change)="pickBlock(block.name, $event.checked)">
+          <span class="block-name" [title]="block.name">{{ block.name }}</span>
+          <span class="block-number">DB{{ block.number }}</span>
+        </mat-checkbox>
+        <div *ngIf="hiddenBlocks() as count" class="blocks-state">{{ 'gateway.s7plus.blocks-more' | translate:{ count: count } }}</div>
+      </div>
+    </div>
   </div>
 
   <div class="dialog-content">
@@ -112,9 +150,14 @@
           </td>
         </ng-container>
 
+        <ng-container matColumnDef="comment">
+          <th mat-header-cell *matHeaderCellDef mat-sort-header>{{ 'gateway.s7plus.comment' | translate }}</th>
+          <td mat-cell *matCellDef="let tag" class="comment-cell"><span class="comment-text" [title]="tag.comment || ''">{{ tag.comment }}</span></td>
+        </ng-container>
+
         <ng-container matColumnDef="block">
           <th mat-header-cell *matHeaderCellDef mat-sort-header class="block-cell">{{ 'gateway.s7plus.block' | translate }}</th>
-          <td mat-cell *matCellDef="let tag" class="block-cell">{{ blockOf(tag) }}</td>
+          <td mat-cell *matCellDef="let tag" class="block-cell" [title]="blockOf(tag)">{{ blockOf(tag) }}</td>
         </ng-container>
 
         <tr mat-header-row *matHeaderRowDef="displayedColumns; sticky: true"></tr>
@@ -134,6 +177,9 @@
       {{ 'gateway.s7plus.found' | translate:{ found: matchingCount, selected: selected.size } }}
       <span *ngIf="truncated" [matTooltip]="'gateway.s7plus.truncated' | translate">
         <mat-icon class="warn-icon">warning</mat-icon>
+      </span>
+      <span *ngIf="commentsError() as reason" [matTooltip]="'gateway.s7plus.comments-failed' | translate:{ reason: reason }">
+        <mat-icon class="warn-icon">speaker_notes_off</mat-icon>
       </span>
     </span>
     <mat-paginator [class.hidden]="loading || !!error" [pageSizeOptions]="pageSizes" [pageSize]="250"

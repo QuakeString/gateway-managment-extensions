@@ -113,7 +113,7 @@
         <div class="tb-form-hint tb-primary-fill">{{ 'gateway.s7plus.intro' | translate }}</div>
         <ng-container formGroupName="tls">
           <div class="tb-form-row column-xs">
-            <div class="fixed-title-width">{{ 'gateway.s7plus.tls' | translate }}</div>
+            <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.s7plus.tls-hint' | translate }}">{{ 'gateway.s7plus.tls' | translate }}</div>
             <mat-slide-toggle formControlName="enabled"></mat-slide-toggle>
           </div>
           <div class="tb-form-row column-xs" *ngIf="deviceForm.get('tls.enabled').value">
@@ -144,6 +144,33 @@
             <input matInput type="number" min="10" max="60000" formControlName="subscriptionCycleMs"/>
           </mat-form-field>
         </div>
+        <ng-container formGroupName="plcAlarms">
+          <div class="tb-form-row column-xs">
+            <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.s7plus.alarms-hint' | translate }}">{{ 'gateway.s7plus.alarms' | translate }}</div>
+            <mat-slide-toggle formControlName="enabled"></mat-slide-toggle>
+          </div>
+          <div class="st-s7-expand" [class.st-open]="deviceForm.get('plcAlarms.enabled').value" [attr.inert]="deviceForm.get('plcAlarms.enabled').value ? null : ''">
+            <div class="st-s7-expand-content">
+              <div class="tb-form-row column-xs">
+                <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.s7plus.alarm-severity-hint' | translate }}">{{ 'gateway.s7plus.alarm-severity' | translate }}</div>
+                <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                  <mat-select formControlName="severity">
+                    <mat-option *ngFor="let severity of alarmSeverities" [value]="severity">{{ 'gateway.s7plus.severity.' + severity | translate }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+              <div class="tb-form-row column-xs">
+                <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.s7plus.alarm-language-hint' | translate }}">{{ 'gateway.s7plus.alarm-language' | translate }}</div>
+                <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                  <mat-select formControlName="language" [placeholder]="'gateway.s7plus.alarm-language-auto' | translate">
+                    <mat-option [value]="null">{{ 'gateway.s7plus.alarm-language-auto' | translate }}</mat-option>
+                    <mat-option *ngFor="let language of alarmLanguages" [value]="language.id">{{ language.name }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </div>
+            </div>
+          </div>
+        </ng-container>
       </div>
       <div class="tb-form-row column-xs" *ngIf="!isPlus">
         <div class="fixed-title-width tb-required">{{ 'gateway.gw-rack' | translate }}</div>
@@ -268,6 +295,22 @@
                 <input matInput type="number" min="1000" step="1000" formControlName="programCheckMs"/>
               </mat-form-field>
             </div>
+            <ng-container *ngIf="isPlus">
+              <div class="tb-form-row column-xs">
+                <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.s7plus.plc-info-hint' | translate }}">{{ 'gateway.s7plus.plc-info' | translate }}</div>
+                <mat-slide-toggle formControlName="plcInfo"></mat-slide-toggle>
+              </div>
+              <div class="st-s7-expand" [class.st-open]="deviceForm.get('plcInfo').value" [attr.inert]="deviceForm.get('plcInfo').value ? null : ''">
+                <div class="st-s7-expand-content">
+                  <div class="tb-form-row column-xs">
+                    <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.s7plus.state-check-hint' | translate }}">{{ 'gateway.s7plus.state-check' | translate }}</div>
+                    <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                      <input matInput type="number" min="1000" step="1000" formControlName="stateCheckMs"/>
+                    </mat-form-field>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
             <div class="tb-form-row column-xs" *ngIf="isPlus">
               <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.s7plus.engineering-hint' | translate }}">{{ 'gateway.s7plus.engineering' | translate }}</div>
               <mat-slide-toggle formControlName="engineeringSession"></mat-slide-toggle>

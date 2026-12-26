@@ -77,6 +77,102 @@
   }
 }
 
+.blocks-expand {
+  flex: none;
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--st-expand-duration, 200ms) var(--st-expand-easing, ease);
+
+  &.st-open {
+    grid-template-rows: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blocks-expand {
+    transition: none;
+  }
+}
+
+.blocks-panel {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.blocks-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 16px;
+}
+
+.blocks-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  align-content: start;
+  gap: 0 16px;
+  height: 168px;
+  padding: 0 16px 8px;
+  overflow: auto;
+  border-bottom: 1px solid var(--tb-border);
+  --mdc-checkbox-state-layer-size: 28px;
+  --mat-checkbox-touch-target-display: none;
+
+  mat-checkbox {
+    min-width: 0;
+  }
+
+  ::ng-deep .mdc-form-field {
+    display: flex;
+  }
+
+  ::ng-deep .mdc-label {
+    display: flex;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+}
+
+.block-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.block-number {
+  flex: none;
+  margin-left: auto;
+  color: var(--tb-text-secondary);
+}
+
+.blocks-state {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0;
+  color: var(--tb-text-secondary);
+}
+
+.blocks-error {
+  color: var(--tb-error-color);
+}
+
+.comment-cell {
+  max-width: 0;
+  width: 40%;
+  min-width: 220px;
+}
+
+.comment-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .dialog-content {
   flex: 1;
   min-height: 0;
@@ -169,6 +265,10 @@
 
 .block-cell {
   width: 220px;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rpc-cell {

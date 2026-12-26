@@ -132,3 +132,35 @@
     }
   }
 }
+
+// Rows that open and close under their toggle, with the platform's motion.
+.st-s7-expand {
+  display: grid;
+  grid-template-rows: 0fr;
+  // The gap the panel leaves beside a row that is closed.
+  margin-top: -16px;
+  opacity: 0;
+  transition: grid-template-rows, margin-top, opacity;
+  transition-duration: var(--st-expand-duration, 200ms);
+  transition-timing-function: var(--st-expand-easing, ease);
+
+  &.st-open {
+    grid-template-rows: 1fr;
+    margin-top: 0;
+    opacity: 1;
+  }
+
+  .st-s7-expand-content {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .st-s7-expand {
+    transition: none;
+  }
+}
