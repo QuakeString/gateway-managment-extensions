@@ -288,8 +288,8 @@ export class S7DeviceDialogComponent extends DialogComponent<S7DeviceDialogCompo
         if (!result.engineeringSession) {
           delete result.engineeringSession;
         }
+        // Redundancy is S7comm only; the PLC clock works over both.
         delete result.redundancy;
-        delete result.timeSync;
       } else {
         delete result.protocol;
         delete result.tls;
