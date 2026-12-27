@@ -103,7 +103,8 @@ export class IEC61850ModelBrowserDialogComponent {
 
   private _populateFromTree(modelTree: { logicalDevices: IEC61850ModelNode[] }): void {
     this._currentTree = modelTree;
-    let points = this.flattenModel(modelTree);
+    let points = this.flattenModel(modelTree)
+      .sort((a, b) => this.fcOrder(a.fc) - this.fcOrder(b.fc));
     if (this.targetCategory === 'attributeUpdates') {
       points = points.filter(p => this.isWritable(p));
     }
@@ -276,34 +277,43 @@ export class IEC61850ModelBrowserDialogComponent {
     return points;
   }
 
+  // Measured values and states first: an IED also lists its report and
+  // GOOSE control blocks, which nobody picks as a value.
+  private fcOrder(fc: string): number {
+    const order = ['MX', 'ST', 'CO', 'SP', 'SG', 'SE', 'SV', 'CF', 'DC', 'EX'];
+    const index = order.indexOf(fc);
+    return index < 0 ? order.length : index;
+  }
+
   private toTagName(point: IEC61850FlatDataPoint): string {
-    // Build a clean tag name: "GGIO1_AnIn1_mag"
-    return `${point.ln}_${point.do}_${point.da}`;
+    // "MMXU1_A_phsA" for A.phsA.cVal.mag.f, "XCBR1_Pos_stVal" for Pos.stVal
+    const da = point.da
+      .replace(/(^|\.)(cVal\.)?(mag|instMag|setMag)(\.[fi])?$/, '')
+      .replace(/\./g, '_');
+    return [point.ln, point.do, da].filter(part => part).join('_');
   }
 
   private inferValueType(point: IEC61850FlatDataPoint): IEC61850ValueType {
-    const da = point.da.toLowerCase();
-    // mag.f or mag → float (analogue magnitude)
-    if (da === 'mag' || da === 'mag.f' || da === 'f') {
-      return IEC61850ValueType.FLOAT;
-    }
-    // stVal with MX functional constraint → float, otherwise boolean for ST
-    if (da === 'stval') {
-      return point.fc === 'MX' ? IEC61850ValueType.FLOAT : IEC61850ValueType.BOOLEAN;
-    }
-    // ctlVal → boolean (control value)
-    if (da === 'ctlval') {
+    if (point.fc === 'CO') {
       return IEC61850ValueType.BOOLEAN;
     }
-    // setMag → float
-    if (da === 'setmag' || da === 'setmag.f') {
+    const da = point.da.toLowerCase();
+    if (/(^|\.)(mag|instmag|setmag)(\.f)?$/.test(da) || /(^|\.)f$/.test(da)) {
       return IEC61850ValueType.FLOAT;
     }
-    // instMag → float
-    if (da === 'instmag' || da === 'instmag.f') {
-      return IEC61850ValueType.FLOAT;
+    if (/(^|\.)i$/.test(da)) {
+      return IEC61850ValueType.INT32;
     }
-    // Default to string for anything we can't infer
+    if (da === 'stval') {
+      // Position, mode, behaviour and health are numbers, the other states on/off.
+      if (/^(Pos|Mod|Beh|Health|PhyHealth|.*Pos)$/.test(point.do)) {
+        return IEC61850ValueType.INT32;
+      }
+      return point.fc === 'MX' ? IEC61850ValueType.FLOAT : IEC61850ValueType.BOOLEAN;
+    }
+    if (da === 'general' || da === 'ctlval') {
+      return IEC61850ValueType.BOOLEAN;
+    }
     return IEC61850ValueType.STRING;
   }
 }

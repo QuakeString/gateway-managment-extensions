@@ -13,6 +13,10 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Fixed
+- IEC 61850, **Browse IED Model**: a value that you pick here is read as a number.
+  With the fitting gateway the list names the value itself
+  (`MMXU1.A.phsA.cVal.mag.f`), measured values and states stand first, the keys
+  have short names (`MMXU1_A_phsA`) and the breaker position is a number.
 - EtherNet/IP: **Browse Tags** and **Discover** work. Browse Tags never showed
   up, because the window was not given the tag list; Discover never asked the
   network and always said that there was no device. Browse Tags now reads the

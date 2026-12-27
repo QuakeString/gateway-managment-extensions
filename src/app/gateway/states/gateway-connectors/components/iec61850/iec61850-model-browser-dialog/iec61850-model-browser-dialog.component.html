@@ -153,13 +153,7 @@
     <button mat-raised-button color="primary"
             (click)="addSelected()"
             [disabled]="selection.isEmpty()">
-      {{ 'action.add' | translate }} {{ selection.selected.length }}
-      <ng-container [ngSwitch]="targetCategory">
-        <ng-container *ngSwitchCase="'timeseries'">{{ 'gateway.iec61850-add-to-telemetry' | translate }}</ng-container>
-        <ng-container *ngSwitchCase="'attributes'">{{ 'gateway.iec61850-add-to-attributes' | translate }}</ng-container>
-        <ng-container *ngSwitchCase="'attributeUpdates'">{{ 'gateway.iec61850-add-to-attribute-updates' | translate }}</ng-container>
-        <ng-container *ngSwitchCase="'rpc'">{{ 'gateway.iec61850-add-to-rpc' | translate }}</ng-container>
-      </ng-container>
+      {{ 'action.add' | translate }} {{ selection.selected.length || '' }}
     </button>
   </div>
 </div>
