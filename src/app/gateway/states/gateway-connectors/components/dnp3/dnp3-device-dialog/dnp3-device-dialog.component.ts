@@ -36,6 +36,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { DeviceProfileNameAutocompleteComponent, } from '../../../../../shared/public-api';
 import {
   DNP3_MAX_ADDRESS,
+  DNP3_SESSION_KEY_CHANGE_DEFAULT_COUNT,
   DNP3_SESSION_KEY_CHANGE_DEFAULT_MS,
   Dnp3AttributeUpdate,
   Dnp3DeviceConfig,
@@ -64,6 +65,8 @@ export interface Dnp3DeviceDialogData {
   channels: string[];
   /** Whether the gateway has Secure Authentication (4.5.0); unknown counts as yes. */
   secureAuthSupported?: boolean;
+  /** The gateway knows the session key message limit and the SHA-1 switch. */
+  secureAuthLimitsSupported?: boolean;
   /** The connector's other devices: names and (channel, address) pairs must stay unique. */
   otherDevices: Dnp3DeviceConfig[];
   gatewayDeviceId?: string;
@@ -140,6 +143,9 @@ export class Dnp3DeviceDialogComponent extends DialogComponent<Dnp3DeviceDialogC
       enabled: [false],
       users: this.fb.array([] as FormGroup[]),
       sessionKeyChangeIntervalMs: [DNP3_SESSION_KEY_CHANGE_DEFAULT_MS, [Validators.required, Validators.min(1000)]],
+      sessionKeyChangeCount: [DNP3_SESSION_KEY_CHANGE_DEFAULT_COUNT, [
+        Validators.required, Validators.min(1), Validators.max(4294967295), Validators.pattern(/^\d+$/)]],
+      allowSha1: [true],
     }, { validators: [(group: AbstractControl) => this.secureAuthUsersValid(group)] }),
     timeseries: [[] as Dnp3PointKey[]],
     attributes: [[] as Dnp3PointKey[]],
@@ -190,6 +196,8 @@ export class Dnp3DeviceDialogComponent extends DialogComponent<Dnp3DeviceDialogC
     (this.deviceForm.get('secureAuthentication') as FormGroup).patchValue({
       enabled: !!secureAuth && secureAuth.enabled !== false,
       sessionKeyChangeIntervalMs: secureAuth?.sessionKeyChangeIntervalMs ?? DNP3_SESSION_KEY_CHANGE_DEFAULT_MS,
+      sessionKeyChangeCount: secureAuth?.sessionKeyChangeCount ?? DNP3_SESSION_KEY_CHANGE_DEFAULT_COUNT,
+      allowSha1: secureAuth?.allowSha1 !== false,
     }, { emitEvent: false });
     // An older gateway cannot run it; a device that already has it keeps it editable.
     if (data.secureAuthSupported === false && !secureAuth) {
@@ -207,6 +215,13 @@ export class Dnp3DeviceDialogComponent extends DialogComponent<Dnp3DeviceDialogC
 
   get secureAuthEnabled(): boolean {
     return !!this.deviceForm.get('secureAuthentication.enabled').value;
+  }
+
+  /** An older gateway ignores these; a device that already has them keeps them. */
+  get secureAuthLimitsShown(): boolean {
+    const saved = this.data.device?.secureAuthentication;
+    return this.data.secureAuthLimitsSupported !== false
+      || saved?.sessionKeyChangeCount !== undefined || saved?.allowSha1 !== undefined;
   }
 
   addSaUser(): void {
@@ -238,7 +253,7 @@ export class Dnp3DeviceDialogComponent extends DialogComponent<Dnp3DeviceDialogC
     if (on && offerDefaultUser && !this.saUsers.length) {
       this.saUsers.push(this.saUserGroup({ number: 1, updateKeyFile: '' }));
     }
-    for (const name of ['users', 'sessionKeyChangeIntervalMs']) {
+    for (const name of ['users', 'sessionKeyChangeIntervalMs', 'sessionKeyChangeCount', 'allowSha1']) {
       const control = group.get(name);
       if (on) {
         control.enable({ emitEvent: false });
@@ -274,11 +289,14 @@ export class Dnp3DeviceDialogComponent extends DialogComponent<Dnp3DeviceDialogC
       updateKeyFile: (user.updateKeyFile ?? '').trim(),
     }));
     const sessionKeyChangeIntervalMs = Number(raw.sessionKeyChangeIntervalMs);
+    const limits = this.secureAuthLimitsShown
+      ? { sessionKeyChangeCount: Number(raw.sessionKeyChangeCount), allowSha1: !!raw.allowSha1 }
+      : {};
     if (raw.enabled) {
-      return { users, sessionKeyChangeIntervalMs };
+      return { users, sessionKeyChangeIntervalMs, ...limits };
     }
     if (this.data.device?.secureAuthentication) {
-      return { enabled: false, users, sessionKeyChangeIntervalMs };
+      return { enabled: false, users, sessionKeyChangeIntervalMs, ...limits };
     }
     return undefined;
   }

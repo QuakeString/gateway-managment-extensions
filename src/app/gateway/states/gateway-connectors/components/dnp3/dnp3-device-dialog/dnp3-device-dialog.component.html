@@ -229,6 +229,19 @@
               <input matInput type="number" formControlName="sessionKeyChangeIntervalMs" placeholder="600000"/>
             </mat-form-field>
           </div>
+          <ng-container *ngIf="secureAuthLimitsShown">
+            <div class="tb-form-row column-xs">
+              <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.dnp3.session-key-count' | translate }}">{{ 'gateway.dnp3-secure-auth-key-count' | translate }}</div>
+              <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                <input matInput type="number" formControlName="sessionKeyChangeCount" min="1" placeholder="500"/>
+              </mat-form-field>
+            </div>
+            <div class="tb-form-row">
+              <mat-slide-toggle class="mat-slide" formControlName="allowSha1">
+                <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.dnp3.allow-sha1' | translate }}">{{ 'gateway.dnp3-secure-auth-allow-sha1' | translate }}</mat-label>
+              </mat-slide-toggle>
+            </div>
+          </ng-container>
         </ng-container>
       </div>
 
