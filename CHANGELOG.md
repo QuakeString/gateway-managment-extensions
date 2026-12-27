@@ -12,6 +12,10 @@ Sentient Gateway new enough to support them (named in the entry).
 
 ## [Unreleased]
 
+### Added
+- BACnet: **Priority** (1 to 16) for shared attribute updates and for RPC methods
+  that write. It was possible only on the Advanced tab.
+
 ### Fixed
 - IEC 61850, **Browse IED Model**: a value that you pick here is read as a number.
   With the fitting gateway the list names the value itself

@@ -126,6 +126,14 @@
         </mat-select>
       </mat-form-field>
     </div>
+    @if (isWritten()) {
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.bacnet.priority' | translate }}" translate>gateway.bacnet.priority</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <input matInput type="number" min="1" max="16" name="value" formControlName="priority" placeholder="16"/>
+        </mat-form-field>
+      </div>
+    }
     @if (!isReportStrategyDisabled()) {
       <tb-report-strategy
         [isExpansionMode]="true"
