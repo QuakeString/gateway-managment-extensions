@@ -19,6 +19,7 @@ import { CommonModule } from '@angular/common';
 import { SharedModule } from '@shared/public-api';
 import {
   DNP3_DEFAULT_PORT,
+  DNP3_SECURE_AUTH_LIMITS_VERSION,
   DNP3_SECURE_AUTH_VERSION,
   DNP3_SERIAL_TLS_VERSION,
   DNP3_TLS_DEFAULT_PORT,
@@ -122,6 +123,13 @@ export class Dnp3BasicConfigComponent extends GatewayConnectorBasicConfigDirecti
     return !this.gatewayVersion
       || GatewayConnectorVersionMappingUtil.parseVersion(this.gatewayVersion)
         >= GatewayConnectorVersionMappingUtil.parseVersion(DNP3_SECURE_AUTH_VERSION);
+  }
+
+  /** Unknown counts as able, as for serial and TLS. */
+  get secureAuthLimitsSupported(): boolean {
+    return !this.gatewayVersion
+      || GatewayConnectorVersionMappingUtil.parseVersion(this.gatewayVersion)
+        >= GatewayConnectorVersionMappingUtil.parseVersion(DNP3_SECURE_AUTH_LIMITS_VERSION);
   }
 
   /** Unknown counts as able, as for serial and TLS. */

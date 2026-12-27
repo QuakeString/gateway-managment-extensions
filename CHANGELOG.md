@@ -12,7 +12,16 @@ Sentient Gateway new enough to support them (named in the entry).
 
 ## [Unreleased]
 
+### Fixed
+- Gateway versions are compared part by part. 4.10 and later were read as older
+  than 4.4, so with a current gateway the DNP3 form offered no serial, TLS or
+  UDP channel, no alternate addresses and no secure authentication, PROFINET no
+  commissioning, and with 4.10 to 4.18 the connector list had no PROFINET and
+  no DNP3.
+
 ### Added
+- DNP3 secure authentication: **Session key change (requests)** and
+  **Accept SHA-1**. They need Sentient Gateway 4.21.0.
 - IO-Link Master: **Use for asset health** in the window of a vibration sensor.
   It says which values are the vibration and the temperature, and how often
   the raw waveform is recorded (SICK MPB10). The list shows the machine and

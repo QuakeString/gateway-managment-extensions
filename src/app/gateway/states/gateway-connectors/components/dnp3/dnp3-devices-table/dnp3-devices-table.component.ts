@@ -70,6 +70,7 @@ export class Dnp3DevicesTableComponent implements ControlValueAccessor, Validato
   @Input() channels: string[] = [];
   /** Whether the gateway has Secure Authentication (4.5.0). */
   @Input() secureAuthSupported = true;
+  @Input() secureAuthLimitsSupported = true;
 
   readonly displayedColumns = ['deviceName', 'channel', 'addresses', 'points', 'actions'];
 
@@ -190,6 +191,7 @@ export class Dnp3DevicesTableComponent implements ControlValueAccessor, Validato
           isEdit: index !== undefined,
           channels: this.channels,
           secureAuthSupported: this.secureAuthSupported,
+          secureAuthLimitsSupported: this.secureAuthLimitsSupported,
           otherDevices: others,
           gatewayDeviceId: this.gatewayDeviceId,
           connectorName: this.connectorName,

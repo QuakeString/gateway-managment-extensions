@@ -59,12 +59,11 @@ export abstract class GatewayConnectorVersionMappingUtil {
     }
   }
 
+  /** A version as one number that orders as versions do: 4.7.0 < 4.18.4 < 4.20.0. */
   static parseVersion(version: string | number): number {
-    if (isNumber(version)) return version as number;
-
-    if (isString(version)) {
-      const [major, minor = '0', patch = '0'] = (version as string).split('.');
-      return parseFloat(`${major}.${minor}${patch.slice(0, 1)}`);
+    if (isNumber(version) || isString(version)) {
+      const [major, minor = 0, patch = 0] = String(version).split('.').map(part => parseInt(part, 10));
+      return major * 1e6 + minor * 1e3 + (patch || 0);
     }
 
     return 0;

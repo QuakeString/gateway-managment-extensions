@@ -252,9 +252,13 @@ export interface Dnp3SecureAuthentication {
   enabled?: boolean;
   users: Dnp3SecureAuthUser[];
   sessionKeyChangeIntervalMs?: number;
+  sessionKeyChangeCount?: number;
+  allowSha1?: boolean;
 }
 
 export const DNP3_SESSION_KEY_CHANGE_DEFAULT_MS = 600000;
+
+export const DNP3_SESSION_KEY_CHANGE_DEFAULT_COUNT = 500;
 
 export interface Dnp3BasicConfig {
   channels: Dnp3ChannelConfig[];
@@ -295,6 +299,9 @@ export const DNP3_SERIAL_TLS_VERSION = '4.4.0';
 
 /** The gateway that brings Secure Authentication. */
 export const DNP3_SECURE_AUTH_VERSION = '4.5.0';
+
+/** The gateway that brings the session key message limit and the SHA-1 switch. */
+export const DNP3_SECURE_AUTH_LIMITS_VERSION = '4.21.0';
 
 /** The gateway that brings UDP channels. */
 export const DNP3_UDP_VERSION = '4.6.0';
