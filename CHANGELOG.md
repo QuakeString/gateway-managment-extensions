@@ -47,6 +47,11 @@ Sentient Gateway new enough to support them (named in the entry).
   given value. Needs the Sentient Gateway release after 4.18.5.
 
 ### Fixed
+- Connectors: what you type right after adding or saving a connector stays. The
+  gateway's answer a few seconds later filled the form again and removed it,
+  for example the IP address of an IO-Link master.
+- Connectors: the switches and status dots of all connectors no longer go off
+  for a moment while the list refreshes.
 - OPC UA server: the security policy **None** could not be chosen, showed as an
   empty field, and was not taken over from **Discover**.
 - OPC UA **Browse server** for scheduled method calls listed tags that cannot

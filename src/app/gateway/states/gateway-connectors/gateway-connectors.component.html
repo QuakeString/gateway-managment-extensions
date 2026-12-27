@@ -55,7 +55,7 @@
           <span>{{ 'gateway.add-connector' | translate }}</span>
         </button>
       </section>
-      <table mat-table [dataSource]="dataSource"
+      <table mat-table [dataSource]="dataSource" [trackBy]="trackByKey"
              matSort [matSortActive]="pageLink.sortOrder.property" [matSortDirection]="pageLink.sortDirection()"
              matSortDisableClear>
         <ng-container matColumnDef="enabled" sticky>
