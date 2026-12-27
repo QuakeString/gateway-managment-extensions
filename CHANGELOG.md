@@ -13,6 +13,13 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Fixed
+- EtherNet/IP: **Browse Tags** and **Discover** work. Browse Tags never showed
+  up, because the window was not given the tag list; Discover never asked the
+  network and always said that there was no device. Browse Tags now reads the
+  list from the PLC when you open it, also for a device with **Upload tag
+  list** switched off. The members of a structure (`Conveyor_1.Speed`) can be
+  opened and picked one by one, with a gateway after 4.21.0. Discover has a
+  search address, for a PLC in another network.
 - Gateway versions are compared part by part. 4.10 and later were read as older
   than 4.4, so with a current gateway the DNP3 form offered no serial, TLS or
   UDP channel, no alternate addresses and no secure authentication, PROFINET no

@@ -19,6 +19,9 @@ import {
 } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { CommonModule } from '@angular/common';
+import { FormControl } from '@angular/forms';
+import { TranslateService } from '@ngx-translate/core';
+import { DeviceService } from '@core/public-api';
 import { SharedModule } from '@shared/public-api';
 import { EthernetIPDeviceConfig, EthernetIPPlcType } from '../../../models/public-api';
 
@@ -35,7 +38,7 @@ export interface DiscoveredDevice {
 }
 
 export interface EthernetIPDiscoverDialogData {
-  discoveredDevices: DiscoveredDevice[];
+  gatewayDeviceId: string;
 }
 
 @Component({
@@ -50,18 +53,46 @@ export class EthernetIPDiscoverDialogComponent {
 
   readonly displayedColumns = ['ipAddress', 'productName', 'vendor', 'serial', 'revision', 'actions'];
 
-  devices: DiscoveredDevice[];
+  /** Where to ask: everybody in the gateway's own network, or one address. */
+  address = new FormControl('255.255.255.255', { nonNullable: true });
+  devices: DiscoveredDevice[] = [];
+  loading = false;
   error: string = null;
 
   constructor(
     private dialogRef: MatDialogRef<EthernetIPDiscoverDialogComponent, EthernetIPDeviceConfig>,
     @Inject(MAT_DIALOG_DATA) private data: EthernetIPDiscoverDialogData,
     private cd: ChangeDetectorRef,
+    private deviceService: DeviceService,
+    private translate: TranslateService,
   ) {
-    this.devices = data.discoveredDevices || [];
-    if (!this.devices.length) {
-      this.error = 'gateway.eip-no-devices-found';
-    }
+    this.search();
+  }
+
+  search(): void {
+    this.loading = true;
+    this.error = null;
+    this.devices = [];
+    this.deviceService.sendTwoWayRpcCommand(this.data.gatewayDeviceId, {
+      method: 'ethernet_ip_discoverDevices',
+      params: { broadcastAddress: this.address.value.trim() || '255.255.255.255' },
+      timeout: 15000,
+    }, { ignoreErrors: true, ignoreLoading: true }).subscribe({
+      next: (reply: any) => {
+        const body = reply?.result ?? reply ?? {};
+        this.loading = false;
+        this.devices = body.devices || [];
+        if (!this.devices.length) {
+          this.error = body.error || this.translate.instant('gateway.eip-no-devices-found');
+        }
+        this.cd.markForCheck();
+      },
+      error: () => {
+        this.loading = false;
+        this.error = this.translate.instant('gateway.eip-browse-failed');
+        this.cd.markForCheck();
+      },
+    });
   }
 
   addAsDevice(device: DiscoveredDevice): void {

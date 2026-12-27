@@ -95,7 +95,7 @@
           </mat-checkbox>
         </div>
       </div>
-      <div class="tb-form-row column-xs" *ngIf="supportsTagBrowsing && browsedTags.length > 0">
+      <div class="tb-form-row column-xs" *ngIf="canBrowseTags">
         <div class="fixed-title-width">{{ 'gateway.eip-browse-tags' | translate }}</div>
         <div class="tb-flex no-gap" style="gap: 8px; display: flex;">
           <button mat-stroked-button color="primary" type="button"
@@ -108,7 +108,6 @@
             <mat-icon>playlist_add</mat-icon>
             {{ 'gateway.eip-browse-attributes' | translate }}
           </button>
-          <span class="browse-count">{{ 'gateway.eip-tags-available-plain' | translate:{ count: browsedTags.length } }}</span>
         </div>
       </div>
       <div class="tb-form-panel stroked">

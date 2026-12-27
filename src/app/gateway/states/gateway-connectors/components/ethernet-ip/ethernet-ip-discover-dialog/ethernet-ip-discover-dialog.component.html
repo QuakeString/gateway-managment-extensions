@@ -23,9 +23,20 @@
   </mat-toolbar>
 
   <div mat-dialog-content class="dialog-content">
+    <div class="search-row">
+      <mat-form-field class="flex-1" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ 'gateway.eip-search-address' | translate }}</mat-label>
+        <input matInput [formControl]="address" (keydown.enter)="search()"/>
+      </mat-form-field>
+      <button mat-stroked-button color="primary" type="button" [disabled]="loading" (click)="search()">
+        <mat-icon>wifi_find</mat-icon>
+        {{ 'gateway.gw-search' | translate }}
+      </button>
+    </div>
+    <mat-progress-bar *ngIf="loading" mode="indeterminate"></mat-progress-bar>
     <div *ngIf="error" class="error-message">
       <mat-icon>info</mat-icon>
-      <span>{{ error | translate }}</span>
+      <span>{{ error }}</span>
     </div>
 
     <div class="device-count" *ngIf="devices.length > 0">
