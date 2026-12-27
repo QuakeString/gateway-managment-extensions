@@ -204,7 +204,7 @@
     "bytes": "Bytes",
     "bytes-hint": "Converter for this payload type designed for binary MQTT payloads, this converter directly interprets binary data to retrieve device names and device profile names, along with attributes and time series, using specific byte positions for data extraction.",
     "custom": "Custom",
-    "custom-hint": "This option allows you to use a custom converter for specific data tasks. You need to add your custom converter to the extension folder and enter its class name in the UI settings. Any keys you provide will be sent as configuration to your custom converter.",
+    "custom-hint": "Custom converters are not available in SENTIENT Gateway: a mapping with this payload type is not read. Choose another payload type.",
     "client-cert-path": "Path to client certificate file",
     "path-to-client-cert-required": "Path to client certificate file is required.",
     "client-id": "Client ID",

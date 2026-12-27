@@ -13,6 +13,10 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Fixed
+- MQTT and REST mappings: the payload type **Custom** is no longer offered for
+  a new mapping, because the gateway loads no custom converters and does not
+  read such a mapping. A mapping saved with it still opens with Custom chosen,
+  and its hint says to choose another payload type.
 - Gateway versions are compared part by part. 4.10 and later were read as older
   than 4.4, so with a current gateway the DNP3 form offered no serial, TLS or
   UDP channel, no alternate addresses and no secure authentication, PROFINET no
