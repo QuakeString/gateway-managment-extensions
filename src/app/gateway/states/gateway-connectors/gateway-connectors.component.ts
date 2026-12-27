@@ -215,6 +215,9 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
       })
     }
   };
+  /** The connectors `subscription` reads the errors of. */
+  private subscribedConnectors: string;
+
   private destroy$ = new Subject<void>();
   private syncRecheck: Subscription;
   private readonly liveContext = inject(ConnectorLiveContext);
@@ -758,6 +761,9 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
     this.attributeUpdateSubject.next(attribute);
   }
 
+  /** Keeps a connector's row through a refresh: a new row draws its switch as off for a moment. */
+  readonly trackByKey = (_: number, attribute: GatewayAttributeData): string => attribute.key;
+
   getErrorsCount(attribute: GatewayAttributeData): string {
     const connectorName = attribute.key;
     const connector = this.subscription && this.subscription.data
@@ -1036,6 +1042,13 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
   }
 
   private generateSubscription(): void {
+    // A new subscription starts without values, which shows every connector
+    // as inactive until they arrive: only make one for a changed list.
+    const connectors = [this.device?.id, ...this.dataSource.data.map(value => value.key).sort()].join();
+    if (this.subscription && this.subscribedConnectors === connectors) {
+      return;
+    }
+    this.subscribedConnectors = connectors;
     if (this.subscription) {
       this.subscription.unsubscribe();
     }
@@ -1173,7 +1186,8 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
   }
 
   private setClientData(data: PageData<GatewayAttributeData>): void {
-    if (this.initialConnector) {
+    // What the user typed since the last save stays.
+    if (this.initialConnector && !this.connectorForm.dirty) {
       const clientConnectorData = data.data.find(attr => attr.key === this.initialConnector.name);
       if (clientConnectorData) {
         clientConnectorData.value = typeof clientConnectorData.value === 'string' ?
