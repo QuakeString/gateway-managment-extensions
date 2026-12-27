@@ -231,6 +231,8 @@ export interface BacnetKey {
   objectType: BacnetKeyObjectType;
   objectId: string;
   propertyId: BacnetPropertyId;
+  /** 1 to 16, only for keys that are written; absent means the lowest. */
+  priority?: number;
   reportStrategy?: ReportStrategyConfig;
 }
 

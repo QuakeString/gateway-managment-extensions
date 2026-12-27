@@ -16,7 +16,7 @@
 .discover-dialog {
   display: flex;
   flex-direction: column;
-  min-width: 400px;
+  min-width: 560px;
   max-width: 800px;
   max-height: 80vh;
   background: var(--tb-surface-card, #ffffff);
@@ -31,6 +31,13 @@
   padding: 16px 24px;
   overflow-y: auto;
   background: var(--tb-surface-card, #ffffff);
+}
+
+.search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
 }
 
 .device-count {

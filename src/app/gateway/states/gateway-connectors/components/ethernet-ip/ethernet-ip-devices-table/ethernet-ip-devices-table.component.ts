@@ -43,7 +43,6 @@ import { EthernetIPDeviceDialogComponent, EthernetIPDeviceDialogData } from '../
 import {
   EthernetIPDiscoverDialogComponent,
   EthernetIPDiscoverDialogData,
-  DiscoveredDevice,
 } from '../ethernet-ip-discover-dialog/ethernet-ip-discover-dialog.component';
 import {
   EthernetIPTagImportDialogComponent,
@@ -270,10 +269,10 @@ export class EthernetIPDevicesTableComponent implements ControlValueAccessor, Va
     });
   }
 
-  openDiscoverDialog(discoveredDevices: DiscoveredDevice[]): void {
+  openDiscoverDialog(): void {
     this.dialog.open<EthernetIPDiscoverDialogComponent, EthernetIPDiscoverDialogData, EthernetIPDeviceConfig>(
       EthernetIPDiscoverDialogComponent, {
-        data: { discoveredDevices },
+        data: { gatewayDeviceId: this.gatewayDeviceId },
         disableClose: true,
         panelClass: ['tb-dialog', 'tb-fullscreen-dialog'],
         autoFocus: false,

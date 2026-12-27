@@ -58,12 +58,22 @@ interface Subscribable {
 })
 export class DataMappingComponent implements OnDestroy {
 
-  @Input() form: FormGroup;
+  /** The lists also change from outside, when a browse dialog adds to them. */
+  @Input() set form(form: FormGroup) {
+    this.formChanges?.unsubscribe();
+    this.deviceForm = form;
+    this.formChanges = form?.valueChanges.subscribe(() => this.cd.markForCheck());
+  }
+  get form(): FormGroup {
+    return this.deviceForm;
+  }
   @Input() rows: DataMappingRow[] = [];
   @Input() panel: DataMappingPanel;
   /** True while a keys panel is open: the dialog keeps Save and Cancel back. */
   @Output() panelOpen = new EventEmitter<boolean>();
 
+  private deviceForm: FormGroup;
+  private formChanges: { unsubscribe(): void };
   private popover: TbPopoverComponent<any>;
   private subscriptions: { unsubscribe(): void }[] = [];
 
@@ -74,6 +84,7 @@ export class DataMappingComponent implements OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.formChanges?.unsubscribe();
     this.unsubscribe();
   }
 

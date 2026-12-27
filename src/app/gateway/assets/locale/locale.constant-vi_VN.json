@@ -31,6 +31,7 @@
         "binary-output": "Đầu ra nhị phân",
         "binary-value": "Giá trị nhị phân"
       },
+      "priority": "Mức ưu tiên",
       "request-type": {
         "label": "Loại yêu cầu",
         "write": "Ghi thuộc tính",
@@ -1014,6 +1015,7 @@
         "vendor-id": "Định danh nhà cung cấp gateway trong mạng BACnet",
         "apdu-length": "Độ dài tối đa của APDU.",
         "segmentation": "Loại phân đoạn để truyền các thông điệp BACnet lớn.",
+        "priority": "Từ 1 đến 16, số nhỏ hơn được ưu tiên. Để trống nghĩa là 16, mức thấp nhất. Bộ điều khiển tòa nhà hoặc người vận hành thường giữ mức 8: muốn thắng cần số nhỏ hơn.",
         "key-object-id": "Object id trong thiết bị BACnet.",
         "property-id": "Property id trong thiết bị BACnet.",
         "request-type": "“writeProperty” để ghi dữ liệu và “readProperty” để đọc dữ liệu.",
