@@ -104,7 +104,10 @@ export class RestMappingDialogComponent extends DialogComponent<RestMappingDialo
 
   readonly helpLink = `${helpBaseUrl}/docs/iot-gateway/config/rest/#mapping-section`;
   readonly httpMethods = Object.values(HTTPMethods) as HTTPMethods[];
-  readonly converterTypes = Object.values(RestConverterType) as RestConverterType[];
+  // The gateway loads no custom converters, so Custom is offered only for a
+  // mapping that was saved with it (set in the constructor).
+  converterTypes: RestConverterType[] = (Object.values(RestConverterType) as RestConverterType[])
+    .filter(type => type !== RestConverterType.CUSTOM);
   readonly restSourceTypes = Object.values(RestSourceType) as RestSourceType[];
   readonly SecurityMode = SecurityMode;
   readonly MappingKeysType = MappingKeysType;
@@ -131,6 +134,9 @@ export class RestMappingDialogComponent extends DialogComponent<RestMappingDialo
     super(store, router, dialogRef);
 
     this.setInitialFormValue();
+    if (this.converterType === RestConverterType.CUSTOM) {
+      this.converterTypes = Object.values(RestConverterType) as RestConverterType[];
+    }
     this.observeConverterTypeChange();
     this.toggleConverterFieldsByType(this.converterType);
   }

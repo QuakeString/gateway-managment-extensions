@@ -109,7 +109,10 @@ export class MappingDialogComponent extends DialogComponent<MappingDialogCompone
   readonly MappingType = MappingType;
   readonly qualityTypes = QualityTypes;
   readonly QualityTranslationsMap = QualityTypeTranslationsMap;
-  readonly convertorTypes: MqttConverterType[] = Object.values(MqttConverterType) as MqttConverterType[];
+  // The gateway loads no custom converters, so Custom is offered only for a
+  // mapping that was saved with it (set in the constructor).
+  convertorTypes: MqttConverterType[] = (Object.values(MqttConverterType) as MqttConverterType[])
+    .filter(type => type !== MqttConverterType.CUSTOM);
   readonly ConvertorTypeEnum = MqttConverterType;
   readonly ConvertorTypeTranslationsMap = ConvertorTypeTranslationsMap;
   readonly sourceTypes: SourceType[] = Object.values(MQTTSourceType) as MQTTSourceType[];
@@ -148,6 +151,9 @@ export class MappingDialogComponent extends DialogComponent<MappingDialogCompone
     super(store, router, dialogRef);
 
     this.createMappingForm();
+    if (this.mappingForm.get('converter.type')?.value === MqttConverterType.CUSTOM) {
+      this.convertorTypes = Object.values(MqttConverterType) as MqttConverterType[];
+    }
   }
 
   /**
