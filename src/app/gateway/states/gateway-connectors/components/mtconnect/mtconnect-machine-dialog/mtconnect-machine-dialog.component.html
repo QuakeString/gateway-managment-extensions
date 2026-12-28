@@ -1,0 +1,226 @@
+<!--
+  Copyright © 2016-2025 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="st-mtc-dialog">
+  <mat-toolbar color="primary">
+    <h2>{{ (data.device ? 'gateway.mtconnect.edit-machine' : 'gateway.mtconnect.add-machine') | translate }}</h2>
+    <span class="flex-1"></span>
+    <button mat-icon-button (click)="cancel()" type="button">
+      <mat-icon class="material-icons">close</mat-icon>
+    </button>
+  </mat-toolbar>
+  <div mat-dialog-content [formGroup]="form">
+    <div class="tb-form-panel no-border no-padding">
+      <div class="tb-form-panel stroked">
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.mtconnect.agent-address' | translate }}">{{ 'gateway.mtconnect.agent-address' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput formControlName="url" placeholder="192.168.0.1:5000" (keydown.enter)="find()"/>
+            <mat-icon matSuffix
+                      matTooltipPosition="above"
+                      matTooltipClass="tb-error-tooltip"
+                      [matTooltip]="'gateway.mtconnect.agent-address-required' | translate"
+                      *ngIf="form.controls.url.invalid && form.controls.url.touched"
+                      class="tb-error">
+              warning
+            </mat-icon>
+          </mat-form-field>
+          <button mat-stroked-button color="primary" type="button" (click)="find()"
+                  [disabled]="finding() || form.controls.url.invalid || !data.gateway.gatewayDeviceId">
+            {{ 'gateway.mtconnect.find-machines' | translate }}
+          </button>
+        </div>
+        <div class="st-mtc-progress"><mat-progress-bar *ngIf="finding()" mode="indeterminate"></mat-progress-bar></div>
+        <div *ngIf="error() as error" class="st-mtc-error"><mat-icon>error_outline</mat-icon><span>{{ error }}</span></div>
+        <div class="st-mtc-expand" [class.st-open]="machines().length" [attr.inert]="machines().length ? null : ''">
+          <div class="st-mtc-expand-content">
+            <div class="tb-form-row column-xs">
+              <div class="fixed-title-width tb-required">{{ 'gateway.mtconnect.machine' | translate }}</div>
+              <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                <mat-select [value]="selected()?.machine" (selectionChange)="pick($event.value)"
+                            [placeholder]="'gateway.mtconnect.choose-machine' | translate"
+                            [aria-label]="'gateway.mtconnect.machine' | translate">
+                  <mat-option *ngFor="let machine of machines()" [value]="machine.machine" [disabled]="taken(machine)">{{ describe(machine) }}</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+          </div>
+        </div>
+        <mat-expansion-panel class="tb-settings">
+          <mat-expansion-panel-header>
+            <mat-panel-title>{{ 'gateway.advanced-connection-settings' | translate }}</mat-panel-title>
+          </mat-expansion-panel-header>
+          <div class="tb-form-panel no-border no-padding">
+            <ng-container formGroupName="security">
+              <div class="tb-form-row space-between column-xs">
+                <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.mtconnect.sign-in' | translate }}">{{ 'gateway.mtconnect.sign-in' | translate }}</div>
+                <tb-toggle-select formControlName="type" appearance="fill">
+                  <tb-toggle-option value="anonymous">{{ 'gateway.mtconnect.sign-in-none' | translate }}</tb-toggle-option>
+                  <tb-toggle-option value="basic">{{ 'gateway.mtconnect.sign-in-password' | translate }}</tb-toggle-option>
+                </tb-toggle-select>
+              </div>
+              <div class="st-mtc-expand" [class.st-open]="signIn()" [attr.inert]="signIn() ? null : ''">
+                <div class="st-mtc-expand-content">
+                  <div class="tb-form-row column-xs">
+                    <div class="fixed-title-width">{{ 'gateway.username' | translate }}</div>
+                    <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                      <input matInput formControlName="username" autocomplete="off" placeholder="{{ 'gateway.set' | translate }}"/>
+                    </mat-form-field>
+                  </div>
+                  <div class="tb-form-row column-xs">
+                    <div class="fixed-title-width">{{ 'gateway.password' | translate }}</div>
+                    <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                      <input matInput type="password" formControlName="password" autocomplete="new-password" placeholder="{{ 'gateway.set' | translate }}"/>
+                      <div class="tb-flex no-gap align-center fill-height" matSuffix>
+                        <tb-toggle-password class="tb-flex align-center fill-height"></tb-toggle-password>
+                      </div>
+                    </mat-form-field>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+            <div class="tb-form-row">
+              <mat-slide-toggle class="mat-slide" formControlName="sslVerify">
+                <span tb-hint-tooltip-icon="{{ 'gateway.hints.mtconnect.ssl-verify' | translate }}">{{ 'gateway.mtconnect.ssl-verify' | translate }}</span>
+              </mat-slide-toggle>
+            </div>
+            <div class="tb-form-row column-xs">
+              <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.mtconnect.poll-period' | translate }}">{{ 'gateway.mtconnect.poll-period' | translate }}</div>
+              <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                <input matInput type="number" formControlName="pollPeriod"/>
+              </mat-form-field>
+            </div>
+            <div class="tb-form-row column-xs">
+              <div class="fixed-title-width">{{ 'gateway.mtconnect.timeout' | translate }}</div>
+              <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                <input matInput type="number" formControlName="timeoutMs"/>
+              </mat-form-field>
+            </div>
+          </div>
+        </mat-expansion-panel>
+      </div>
+
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width tb-required">{{ 'gateway.gw-device-name' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <input matInput formControlName="deviceName"/>
+          <mat-icon matSuffix
+                    matTooltipPosition="above"
+                    matTooltipClass="tb-error-tooltip"
+                    [matTooltip]="(form.controls.deviceName.hasError('taken') ? 'gateway.mtconnect.name-taken' : 'gateway.gw-device-name-required') | translate"
+                    *ngIf="form.controls.deviceName.invalid && (form.controls.deviceName.touched || form.controls.deviceName.dirty)"
+                    class="tb-error">
+            warning
+          </mat-icon>
+        </mat-form-field>
+      </div>
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width">{{ 'gateway.device-profile' | translate }}</div>
+        <div class="tb-flex no-gap">
+          <tb-device-profile-name-autocomplete formControlName="deviceType"></tb-device-profile-name-autocomplete>
+        </div>
+      </div>
+
+      <div class="tb-form-panel stroked" formGroupName="alarms">
+        <mat-slide-toggle class="mat-slide" formControlName="enabled">
+          <span tb-hint-tooltip-icon="{{ 'gateway.hints.mtconnect.alarms' | translate }}">{{ 'gateway.mtconnect.alarms' | translate }}</span>
+        </mat-slide-toggle>
+        <div class="st-mtc-expand" [class.st-open]="alarmsOn()" [attr.inert]="alarmsOn() ? null : ''">
+          <div class="st-mtc-expand-content">
+            <div class="tb-form-row column-xs">
+              <div class="fixed-title-width">{{ 'gateway.mtconnect.fault-severity' | translate }}</div>
+              <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                <mat-select formControlName="severity">
+                  <mat-option *ngFor="let severity of severities" [value]="severity">{{ 'gateway.s7plus.severity.' + severity | translate }}</mat-option>
+                </mat-select>
+              </mat-form-field>
+            </div>
+            <div class="tb-form-row">
+              <mat-slide-toggle class="mat-slide" formControlName="warnings">
+                <span tb-hint-tooltip-icon="{{ 'gateway.hints.mtconnect.warnings' | translate }}">{{ 'gateway.mtconnect.warnings' | translate }}</span>
+              </mat-slide-toggle>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tb-form-panel stroked">
+        <div class="st-mtc-list-head">
+          <span class="tb-form-panel-title" tb-hint-tooltip-icon="{{ 'gateway.hints.mtconnect.values' | translate }}">{{ 'gateway.mtconnect.values' | translate }}</span>
+          <span class="st-mtc-sub" *ngIf="rows().length">{{ 'gateway.mtconnect.selected-of' | translate:{selected: selectedCount(), all: rows().length} }}</span>
+          <span class="flex-1"></span>
+          <ng-container *ngIf="rows().length">
+            <label class="st-mtc-search">
+              <mat-icon>search</mat-icon>
+              <input type="text" [value]="search()" (input)="searchFor($any($event.target).value)"
+                     [placeholder]="'gateway.gw-search' | translate" [attr.aria-label]="'gateway.gw-search' | translate"/>
+            </label>
+            <tb-toggle-select [ngModel]="view()" (ngModelChange)="show($event)" [ngModelOptions]="{standalone: true}" appearance="fill">
+              <tb-toggle-option value="selected">{{ 'gateway.mtconnect.selected' | translate }}</tb-toggle-option>
+              <tb-toggle-option value="all">{{ 'gateway.mtconnect.all' | translate }}</tb-toggle-option>
+            </tb-toggle-select>
+          </ng-container>
+        </div>
+        <div *ngIf="switchedOff()" class="st-mtc-notice"><mat-icon>info_outline</mat-icon><span>{{ 'gateway.mtconnect.switched-off' | translate }}</span></div>
+        <div class="tb-form-table no-gap no-padding" *ngIf="visibleRows().length">
+          <div class="tb-form-table-header">
+            <div class="st-col-on"></div>
+            <div class="tb-form-table-header-cell st-col-name">{{ 'gateway.mtconnect.from-machine' | translate }}</div>
+            <div class="tb-form-table-header-cell st-col-live">{{ 'gateway.mtconnect.live' | translate }}</div>
+            <div class="tb-form-table-header-cell st-col-key">{{ 'gateway.gw-key' | translate }}</div>
+            <div class="tb-form-table-header-cell st-col-as">{{ 'gateway.mtconnect.save-as' | translate }}</div>
+          </div>
+          <div class="tb-form-table-body no-gap st-mtc-rows">
+            <div class="tb-form-table-row st-mtc-row" *ngFor="let row of visibleRows(); trackBy: byId">
+              <mat-checkbox color="primary" class="st-col-on" [checked]="row.on" (change)="patch(row, {on: $event.checked})" [aria-label]="row.label"></mat-checkbox>
+              <div class="st-col-name">
+                <div [title]="row.label">{{ row.label }}</div>
+                <div class="st-mtc-sub" *ngIf="row.place" [title]="row.place">{{ row.place }}</div>
+              </div>
+              <div class="st-col-live" [title]="row.live">{{ row.live || '–' }}</div>
+              <ng-container *ngIf="row.on; else notSent">
+                <mat-form-field class="tb-inline-field st-col-key" appearance="outline" subscriptSizing="dynamic">
+                  <input matInput [value]="row.key" [title]="row.key" (input)="patch(row, {key: $any($event.target).value})"
+                         [attr.aria-label]="'gateway.gw-key' | translate"/>
+                  <mat-icon matSuffix class="tb-error" *ngIf="problems().get(row.id) as problem"
+                            matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                            [matTooltip]="problem | translate">warning</mat-icon>
+                </mat-form-field>
+                <mat-form-field class="tb-inline-field st-col-as" appearance="outline" subscriptSizing="dynamic">
+                  <mat-select [value]="row.as" (selectionChange)="patch(row, {as: $event.value})"
+                              [aria-label]="'gateway.mtconnect.save-as' | translate">
+                    <mat-option value="timeseries">{{ 'gateway.gw-timeseries' | translate }}</mat-option>
+                    <mat-option value="attributes">{{ 'gateway.mtconnect.attribute' | translate }}</mat-option>
+                  </mat-select>
+                </mat-form-field>
+              </ng-container>
+              <ng-template #notSent>
+                <div class="st-col-key st-mtc-plain" [title]="row.key">{{ row.key }}</div>
+                <div class="st-col-as"></div>
+              </ng-template>
+            </div>
+          </div>
+        </div>
+        <div *ngIf="!visibleRows().length" class="tb-form-hint">{{ hint() | translate }}</div>
+      </div>
+    </div>
+  </div>
+  <div mat-dialog-actions class="justify-end">
+    <button mat-button color="primary" type="button" (click)="cancel()">{{ 'gateway.gw-cancel' | translate }}</button>
+    <button mat-raised-button color="primary" type="button" (click)="save()" [disabled]="invalid()">
+      {{ (data.device ? 'action.update' : 'action.add') | translate }}
+    </button>
+  </div>
+</div>

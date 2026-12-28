@@ -34,6 +34,7 @@ export * from './focas/public-api';
 export * from './dnp3/public-api';
 export * from './profinet/public-api';
 export * from './iolink/public-api';
+export * from './mtconnect/public-api';
 export * from './mcprotocol/public-api';
 export * from './ethercat/public-api';
 export * from './ethernet-ip/public-api';

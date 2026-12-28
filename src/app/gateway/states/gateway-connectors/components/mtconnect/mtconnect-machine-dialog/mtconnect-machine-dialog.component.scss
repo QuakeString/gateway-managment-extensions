@@ -1,0 +1,198 @@
+/*
+ * Copyright © 2016-2025 The SENTIENT Authors
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  height: 100%;
+  // The gap between the rows of a form panel.
+  --st-mtc-gap: 16px;
+
+  .st-mtc-dialog {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    min-width: 0;
+    width: 80vw;
+    max-width: 948px;
+  }
+
+  .mat-mdc-dialog-content {
+    max-height: calc(100vh - 150px);
+  }
+
+  // Keeps its height, so nothing below moves when a search starts.
+  .st-mtc-progress {
+    height: 4px;
+    margin: calc((4px + var(--st-mtc-gap)) / -2 - 2px) 0;
+  }
+
+  .st-mtc-list-head {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .st-mtc-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    width: 170px;
+    padding: 0 12px;
+    border: 1px solid var(--tb-border-strong);
+    border-radius: 16px;
+    color: var(--tb-text-secondary);
+
+    .mat-icon {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      font-size: 18px;
+    }
+
+    input {
+      width: 100%;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: none;
+      color: var(--tb-text-primary);
+      font: inherit;
+    }
+
+    &:focus-within {
+      border-color: var(--tb-primary);
+    }
+  }
+
+  .st-mtc-notice, .st-mtc-error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+
+    .mat-icon {
+      flex: none;
+    }
+  }
+
+  .st-mtc-notice {
+    padding: 10px 12px;
+    border-radius: var(--st-panel-radius, 8px);
+    background: color-mix(in srgb, var(--tb-status-warning) 14%, transparent);
+  }
+
+  .st-mtc-error {
+    color: var(--tb-status-error);
+  }
+
+  .st-mtc-expand {
+    display: grid;
+    grid-template-rows: 0fr;
+    // The gap the panel leaves beside a row that is closed.
+    margin-top: calc(-1 * var(--st-mtc-gap));
+    opacity: 0;
+    transition: grid-template-rows, margin-top, opacity;
+    transition-duration: var(--st-expand-duration, 200ms);
+    transition-timing-function: var(--st-expand-easing, ease);
+
+    &.st-open {
+      grid-template-rows: 1fr;
+      margin-top: 0;
+      opacity: 1;
+    }
+  }
+
+  .st-mtc-expand-content {
+    min-height: 0;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: var(--st-mtc-gap);
+  }
+
+  .tb-form-table {
+    overflow-x: auto;
+  }
+
+  .tb-form-table-header, .st-mtc-row {
+    min-width: 640px;
+  }
+
+  .st-mtc-row {
+    min-height: 52px;
+    border-bottom: 1px solid var(--tb-border);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+  }
+
+  .st-mtc-sub {
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--tb-text-secondary);
+  }
+
+  .st-col-on {
+    flex: none;
+    width: 40px;
+  }
+
+  .st-col-name, .st-col-live, .st-col-key {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .st-mtc-row .st-col-name > div, .st-mtc-row .st-col-live, .st-mtc-plain {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  // Under the text of a field, not under its border.
+  .st-mtc-plain {
+    text-indent: 12px;
+    color: var(--tb-text-hint);
+  }
+
+  .st-col-name, .st-col-key {
+    flex-grow: 1.4;
+  }
+
+  .st-col-as {
+    flex: none;
+    width: 140px;
+  }
+}
+
+@media (max-width: 599px) {
+  :host {
+    --st-mtc-gap: 8px;
+  }
+
+  :host .st-mtc-dialog {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :host .st-mtc-expand {
+    transition: none;
+  }
+}
