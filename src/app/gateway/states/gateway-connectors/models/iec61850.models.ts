@@ -126,6 +126,10 @@ export interface IEC61850TlsConfig {
 export interface IEC61850DataAcquisition {
   mode: IEC61850AcquisitionMode;
   reports?: IEC61850ReportConfig[];
+  /** Store report values at the time the device gives them. */
+  useReportTimestamp?: boolean;
+  /** Read by polling as well while reports are on. */
+  pollInReportMode?: boolean;
   polledDataPoints?: { reference: string; fc: IEC61850FC }[];
 }
 

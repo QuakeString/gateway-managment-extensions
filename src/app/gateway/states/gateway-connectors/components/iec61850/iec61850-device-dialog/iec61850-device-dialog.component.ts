@@ -106,6 +106,8 @@ export class IEC61850DeviceDialogComponent extends DialogComponent<IEC61850Devic
     triggerDataUpdate: [false],
     triggerIntegrity: [true],
     triggerGI: [true],
+    useReportTimestamp: [false],
+    pollInReportMode: [true],
     gooseEnabled: [false],
     gooseInterface: ['eth0'],
     gooseSubscriptions: this.fb.array([]),
@@ -146,6 +148,8 @@ export class IEC61850DeviceDialogComponent extends DialogComponent<IEC61850Devic
       this.deviceForm.patchValue({
         ...d,
         acquisitionMode: d.dataAcquisition?.mode || IEC61850AcquisitionMode.POLLING,
+        useReportTimestamp: d.dataAcquisition?.useReportTimestamp ?? false,
+        pollInReportMode: d.dataAcquisition?.pollInReportMode ?? true,
       } as any, { emitEvent: false });
 
       // Populate report config fields
@@ -213,7 +217,9 @@ export class IEC61850DeviceDialogComponent extends DialogComponent<IEC61850Devic
         connectionTimeout: v.connectionTimeout,
         connectAttemptCount: v.connectAttemptCount,
         waitAfterFailedAttemptsMs: v.waitAfterFailedAttemptsMs,
-        dataAcquisition: { mode: v.acquisitionMode },
+        // What this dialog does not show (further report blocks, the dataset)
+        // comes from the Advanced view: keep it.
+        dataAcquisition: { ...this.data.device?.dataAcquisition, mode: v.acquisitionMode },
         timeseries: v.timeseries,
         attributes: v.attributes,
         attributeUpdates: v.attributeUpdates,
@@ -222,7 +228,11 @@ export class IEC61850DeviceDialogComponent extends DialogComponent<IEC61850Devic
 
       // Build report config when in report mode
       if (v.acquisitionMode === IEC61850AcquisitionMode.REPORT) {
+        const [firstReport, ...otherReports] = this.data.device?.dataAcquisition?.reports ?? [];
+        result.dataAcquisition.useReportTimestamp = v.useReportTimestamp;
+        result.dataAcquisition.pollInReportMode = v.pollInReportMode;
         result.dataAcquisition.reports = [{
+          ...firstReport,
           rcbReference: v.rcbReference,
           rptId: v.reportId || undefined,
           integrityPeriodMs: v.integrityPeriodMs,
@@ -234,7 +244,7 @@ export class IEC61850DeviceDialogComponent extends DialogComponent<IEC61850Devic
             integrity: v.triggerIntegrity,
             generalInterrogation: v.triggerGI,
           },
-        }];
+        }, ...otherReports];
       }
 
       // Build GOOSE config

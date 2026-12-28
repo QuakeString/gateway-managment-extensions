@@ -232,27 +232,36 @@
             <div class="tb-form-row column-xs">
               <div class="fixed-title-width" translate>gateway.iec61850-trigger-options</div>
               <div class="tb-flex trigger-options-row">
-                <mat-checkbox formControlName="triggerDataChange"
-                              tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.trigger-data-change' | translate }}">
-                  {{ 'gateway.iec61850-data-change' | translate }}
+                <mat-checkbox formControlName="triggerDataChange">
+                  <span tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.trigger-data-change' | translate }}">{{ 'gateway.iec61850-data-change' | translate }}</span>
                 </mat-checkbox>
-                <mat-checkbox formControlName="triggerQualityChange"
-                              tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.trigger-quality-change' | translate }}">
-                  {{ 'gateway.iec61850-quality-change' | translate }}
+                <mat-checkbox formControlName="triggerQualityChange">
+                  <span tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.trigger-quality-change' | translate }}">{{ 'gateway.iec61850-quality-change' | translate }}</span>
                 </mat-checkbox>
-                <mat-checkbox formControlName="triggerDataUpdate"
-                              tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.trigger-data-update' | translate }}">
-                  {{ 'gateway.iec61850-data-update' | translate }}
+                <mat-checkbox formControlName="triggerDataUpdate">
+                  <span tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.trigger-data-update' | translate }}">{{ 'gateway.iec61850-data-update' | translate }}</span>
                 </mat-checkbox>
-                <mat-checkbox formControlName="triggerIntegrity"
-                              tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.trigger-integrity' | translate }}">
-                  {{ 'gateway.iec61850-integrity' | translate }}
+                <mat-checkbox formControlName="triggerIntegrity">
+                  <span tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.trigger-integrity' | translate }}">{{ 'gateway.iec61850-integrity' | translate }}</span>
                 </mat-checkbox>
-                <mat-checkbox formControlName="triggerGI"
-                              tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.trigger-gi' | translate }}">
-                  {{ 'gateway.iec61850-general-interrogation' | translate }}
+                <mat-checkbox formControlName="triggerGI">
+                  <span tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.trigger-gi' | translate }}">{{ 'gateway.iec61850-general-interrogation' | translate }}</span>
                 </mat-checkbox>
               </div>
+            </div>
+            <div class="tb-form-row column-xs">
+              <mat-slide-toggle formControlName="useReportTimestamp" class="mat-slide">
+                <div tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.device-time' | translate }}">
+                  {{ 'gateway.iec61850-device-time' | translate }}
+                </div>
+              </mat-slide-toggle>
+            </div>
+            <div class="tb-form-row column-xs">
+              <mat-slide-toggle formControlName="pollInReportMode" class="mat-slide">
+                <div tb-hint-tooltip-icon="{{ 'gateway.hints.iec61850.poll-in-report-mode' | translate }}">
+                  {{ 'gateway.iec61850-poll-in-report-mode' | translate }}
+                </div>
+              </mat-slide-toggle>
             </div>
           </div>
         </mat-expansion-panel>

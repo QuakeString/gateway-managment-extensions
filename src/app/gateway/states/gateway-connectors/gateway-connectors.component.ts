@@ -233,6 +233,8 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
     savedConfig: this.initialConnector.configurationJson,
   } : null;
   private firstConnectorSelected = false;
+  /** Saved here, not yet confirmed by the gateway's own copy. */
+  private unconfirmedConfig: ConnectorBaseInfo | null = null;
   /** The attribute scopes read at least once: the first connector is shown
    *  only from all three, never from the gateway's copy alone. */
   private loaded = new Set<AttributeScope>();
@@ -290,6 +292,7 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
         : this.translate.instant('gateway.connector-updated')
       );
       this.initialConnector = connector;
+      this.unconfirmedConfig = connector.configurationJson as ConnectorBaseInfo;
       this.updateData(true);
       this.recheckUntilSynced(connector.name);
       this.connectorForm.markAsPristine();
@@ -579,6 +582,7 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
     if (connector?.name !== this.initialConnector?.name) {
       this.confirmConnectorChange().subscribe((result) => {
         if (result) {
+          this.unconfirmedConfig = null;
           this.setFormValue(connector);
         }
       });
@@ -1197,6 +1201,13 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
           JSON.parse(clientConnectorData.value) : clientConnectorData.value;
 
         if (this.isConnectorSynced(clientConnectorData) && clientConnectorData.value.configurationJson) {
+          // Right after a save, the gateway's copy and the shared copy held
+          // here can both still be the old ones: they agree, but the form
+          // must not go back to them.
+          if (this.unconfirmedConfig && !this.hasSameConfig(this.unconfirmedConfig, clientConnectorData.value.configurationJson)) {
+            return;
+          }
+          this.unconfirmedConfig = null;
           this.setFormValue({...clientConnectorData.value, mode: this.connectorForm.get('mode').value ?? clientConnectorData.value.mode});
         }
       }
