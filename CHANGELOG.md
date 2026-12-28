@@ -13,6 +13,12 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Added
+- Connector type **MTConnect (CNC)**: reads machine tools of any make over the
+  open MTConnect standard. Enter the address of the machine's agent, pick the
+  machine from the list, and the values an OEE dashboard needs are ticked, with
+  the same key names as the FANUC FOCAS connector uses. Every other value of the
+  machine can be added from the list with its live value, and faults can become
+  alarms. Needs Sentient Gateway 4.22.0; alarms need SENTIENT 4.4.3.29.
 - BACnet: **Priority** (1 to 16) for shared attribute updates and for RPC methods
   that write. It was possible only on the Advanced tab.
 

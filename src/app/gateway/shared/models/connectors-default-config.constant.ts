@@ -33,6 +33,7 @@ import ads from '../../assets/connector-default-configs/ads.json';
 import ethercat from '../../assets/connector-default-configs/ethercat.json';
 import fins from '../../assets/connector-default-configs/fins.json';
 import iolink from '../../assets/connector-default-configs/iolink.json';
+import mtconnect from '../../assets/connector-default-configs/mtconnect.json';
 import focas from '../../assets/connector-default-configs/focas.json';
 import dnp3 from '../../assets/connector-default-configs/dnp3.json';
 import profinet from '../../assets/connector-default-configs/profinet.json';
@@ -66,6 +67,7 @@ export const connectorConfigs = {
   [ConnectorType.DNP3]: dnp3,
   [ConnectorType.PROFINET]: profinet,
   [ConnectorType.IOLINK]: iolink,
+  [ConnectorType.MTCONNECT]: mtconnect,
   [ConnectorType.MCPROTOCOL]: mcprotocol,
   [ConnectorType.ETHERNET_IP]: ethernet_ip,
   [ConnectorType.IEC61850]: iec61850,
