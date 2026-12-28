@@ -12,7 +12,24 @@ Sentient Gateway new enough to support them (named in the entry).
 
 ## [Unreleased]
 
+### Added
+- BACnet: **Priority** (1 to 16) for shared attribute updates and for RPC methods
+  that write. It was possible only on the Advanced tab.
+
 ### Fixed
+- Data mapping of a device: values that you add from a browse window show up at
+  once, for every connector. Before, the row stayed empty until the next click.
+- IEC 61850, **Browse IED Model**: a value that you pick here is read as a number.
+  With the fitting gateway the list names the value itself
+  (`MMXU1.A.phsA.cVal.mag.f`), measured values and states stand first, the keys
+  have short names (`MMXU1_A_phsA`) and the breaker position is a number.
+- EtherNet/IP: **Browse Tags** and **Discover** work. Browse Tags never showed
+  up, because the window was not given the tag list; Discover never asked the
+  network and always said that there was no device. Browse Tags now reads the
+  list from the PLC when you open it, also for a device with **Upload tag
+  list** switched off. The members of a structure (`Conveyor_1.Speed`) can be
+  opened and picked one by one, with a gateway after 4.21.0. Discover has a
+  search address, for a PLC in another network.
 - MQTT and REST mappings: the payload type **Custom** is no longer offered for
   a new mapping, because the gateway loads no custom converters and does not
   read such a mapping. A mapping saved with it still opens with Custom chosen,

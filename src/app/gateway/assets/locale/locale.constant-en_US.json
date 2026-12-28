@@ -31,6 +31,7 @@
         "binary-output": "Binary Output",
         "binary-value": "Binary Value"
       },
+      "priority": "Priority",
       "request-type": {
         "label": "Request Type",
         "write": "Write Property",
@@ -1048,6 +1049,7 @@
         "vendor-id": "The gateway vendor identifier in the BACnet network",
         "apdu-length": "Maximal length of the APDU.",
         "segmentation": "Segmentation type for transmitting large BACnet messages.",
+        "priority": "1 to 16, a lower number wins. Empty means 16, the lowest. A building controller or an operator often holds priority 8: to win against it, a smaller number is needed.",
         "key-object-id": "Object id in the BACnet device.",
         "property-id": "Property id in the BACnet device.",
         "request-type": "“writeProperty” to write data and “readProperty” to read data.",
@@ -1375,6 +1377,11 @@
     "eip-supported-formats": "Supported: .xlsx, .xls, .csv",
     "eip-auto-discover-tags": "Auto-discover Tags",
     "eip-browse-tags": "Browse Tags",
+    "eip-reading-tags": "Reading the tag list from the PLC...",
+    "eip-browse-not-saved": "The gateway does not have this device yet. Save the connector first, then browse again.",
+    "eip-browse-failed": "The gateway did not answer. Check that it is online and the connector is enabled.",
+    "eip-show-members": "Show or hide the members of this structure",
+    "eip-search-address": "Search address (broadcast, or one PLC)",
     "eip-browse-attributes": "Browse → Attributes",
     "eip-browse-timeseries": "Browse → Timeseries",
     "eip-upload-tag-list": "Upload tag list from PLC on connect",

@@ -16,7 +16,7 @@
 .tag-browser-dialog {
   display: flex;
   flex-direction: column;
-  width: 800px;
+  width: 100%;
   max-height: 85vh;
 }
 
@@ -38,7 +38,7 @@
 
 .tag-count {
   font-size: 12px;
-  color: rgba(0, 0, 0, 0.54);
+  color: var(--tb-text-secondary, rgba(0, 0, 0, 0.54));
   margin-bottom: 8px;
 }
 
@@ -47,8 +47,9 @@
   align-items: center;
   gap: 8px;
   padding: 16px;
-  color: #f44336;
-  background: #fce4ec;
+  color: var(--tb-text-primary, rgba(0, 0, 0, 0.87));
+  background: var(--tb-surface, #fafafa);
+  border: 1px solid var(--tb-border, rgba(0, 0, 0, 0.12));
   border-radius: 4px;
 
   mat-icon {
@@ -62,12 +63,54 @@
   max-height: 50vh;
 }
 
+.loading-message {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 24px 16px;
+  color: var(--tb-text-secondary, rgba(0, 0, 0, 0.54));
+}
+
+.members-button {
+  margin-left: -8px;
+  vertical-align: middle;
+
+  mat-icon {
+    transition: transform var(--st-expand-duration, 200ms) var(--st-expand-easing, ease);
+
+    &.open {
+      transform: rotate(90deg);
+    }
+  }
+}
+
+.plain-tag {
+  padding-left: 32px;
+}
+
+.member-row {
+  animation: member-row-in var(--st-expand-duration, 200ms) var(--st-expand-easing, ease);
+}
+
+@keyframes member-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .member-row {
+    animation: none;
+  }
+}
+
 .cursor-pointer {
   cursor: pointer;
 }
 
 .existing-tag {
-  color: rgba(0, 0, 0, 0.38);
+  color: var(--tb-text-secondary, rgba(0, 0, 0, 0.38));
 }
 
 .existing-icon {

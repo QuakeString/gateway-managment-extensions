@@ -82,6 +82,11 @@ export class BacnetDeviceDataKeyComponent extends ControlValueAccessorBaseAbstra
     return !(this.withReportStrategy && (this.keyType === BacnetDeviceKeysType.ATTRIBUTES || this.keyType === BacnetDeviceKeysType.TIMESERIES));
   }
 
+  isWritten(): boolean {
+    return this.keyType === BacnetDeviceKeysType.ATTRIBUTES_UPDATES
+      || (this.keyType === BacnetDeviceKeysType.RPC_METHODS && this.formGroup.get('requestType').value === BacnetRequestType.Write);
+  }
+
   private initKeyFormGroup(): UntypedFormGroup {
     return this.fb.group({
       key: [{ value: '', disabled: this.keyType === BacnetDeviceKeysType.RPC_METHODS }, [Validators.required, Validators.pattern(noLeadTrailSpacesRegex)]],
@@ -90,6 +95,8 @@ export class BacnetDeviceDataKeyComponent extends ControlValueAccessorBaseAbstra
       objectId: [0, [Validators.required]],
       propertyId: [BacnetPropertyId.presentValue],
       requestTimeout: [{ value: 0, disabled: this.keyType !== BacnetDeviceKeysType.RPC_METHODS }],
+      priority: [{ value: null, disabled: this.keyType === BacnetDeviceKeysType.TIMESERIES || this.keyType === BacnetDeviceKeysType.ATTRIBUTES },
+        [Validators.min(1), Validators.max(16)]],
       requestType: [{ value: BacnetRequestType.Write, disabled: this.keyType !== BacnetDeviceKeysType.RPC_METHODS }],
       reportStrategy: [{ value: null, disabled: this.isReportStrategyDisabled()}],
     });
@@ -110,7 +117,11 @@ export class BacnetDeviceDataKeyComponent extends ControlValueAccessorBaseAbstra
     return this.fb.group({});
   }
 
-  protected mapOnChangeValue({reportStrategy, ...updatedKey}: BacnetDeviceKey): BacnetDeviceKey {
-    return (reportStrategy ? { ...updatedKey, reportStrategy } : updatedKey) as BacnetDeviceKey;
+  protected mapOnChangeValue({reportStrategy, priority, ...updatedKey}: BacnetDeviceKey): BacnetDeviceKey {
+    return {
+      ...updatedKey,
+      ...(priority ? { priority } : {}),
+      ...(reportStrategy ? { reportStrategy } : {}),
+    } as BacnetDeviceKey;
   }
 }

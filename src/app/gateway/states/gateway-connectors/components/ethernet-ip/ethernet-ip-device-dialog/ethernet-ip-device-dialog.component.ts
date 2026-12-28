@@ -41,14 +41,12 @@ import {
   EthernetIPTagBrowserDialogComponent,
   EthernetIPTagBrowserDialogData,
   EthernetIPTagBrowserResult,
-  PlcTagDefinition,
 } from '../ethernet-ip-tag-browser-dialog/ethernet-ip-tag-browser-dialog.component';
 import { TimeSyncDialogComponent } from '../../../../../shared/components/time-sync-dialog/time-sync-dialog.component';
 
 export interface EthernetIPDeviceDialogData {
   device?: EthernetIPDeviceConfig;
   isEdit: boolean;
-  browsedTags?: PlcTagDefinition[];
   gatewayDeviceId?: string;
   connectorName?: string;
 }
@@ -77,7 +75,6 @@ export class EthernetIPDeviceDialogComponent extends DialogComponent<EthernetIPD
   readonly EthernetIPValueKey = EthernetIPValueKey;
   isEdit: boolean;
   keysPopupClosed = true;
-  browsedTags: PlcTagDefinition[] = [];
 
   deviceForm = this.fb.group({
     deviceName: ['', [Validators.required]],
@@ -114,7 +111,6 @@ export class EthernetIPDeviceDialogComponent extends DialogComponent<EthernetIPD
   ) {
     super(store, router, dialogRef);
     this.isEdit = data.isEdit;
-    this.browsedTags = data.browsedTags || [];
     if (data.device) {
       this.deviceForm.patchValue(data.device as any, { emitEvent: false });
     }
@@ -152,6 +148,11 @@ export class EthernetIPDeviceDialogComponent extends DialogComponent<EthernetIPD
               && this.deviceForm.get('deviceName').value);
   }
 
+  /** The gateway can only ask a PLC it already has in its configuration. */
+  get canBrowseTags(): boolean {
+    return this.isEdit && !!this.data.gatewayDeviceId && this.supportsTagBrowsing;
+  }
+
   get isTimeSyncVerified(): boolean {
     return !!this.deviceForm.get('timeSync.verified')?.value;
   }
@@ -186,7 +187,8 @@ export class EthernetIPDeviceDialogComponent extends DialogComponent<EthernetIPD
     this.matDialog.open<EthernetIPTagBrowserDialogComponent, EthernetIPTagBrowserDialogData, EthernetIPTagBrowserResult>(
       EthernetIPTagBrowserDialogComponent, {
         data: {
-          tags: this.browsedTags,
+          gatewayDeviceId: this.data.gatewayDeviceId,
+          deviceName: this.data.device.deviceName,
           targetCategory,
           existingTags,
         },
