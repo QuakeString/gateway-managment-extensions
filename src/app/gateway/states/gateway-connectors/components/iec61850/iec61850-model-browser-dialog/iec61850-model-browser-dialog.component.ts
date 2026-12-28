@@ -301,12 +301,13 @@ export class IEC61850ModelBrowserDialogComponent {
     if (/(^|\.)(mag|instmag|setmag)(\.f)?$/.test(da) || /(^|\.)f$/.test(da)) {
       return IEC61850ValueType.FLOAT;
     }
-    if (/(^|\.)i$/.test(da)) {
+    // A counter reading (actVal, frVal) and a step position (valWTr.posVal) are whole numbers too.
+    if (/(^|\.)(i|actval|frval|posval)$/.test(da)) {
       return IEC61850ValueType.INT32;
     }
     if (da === 'stval') {
-      // Position, mode, behaviour and health are numbers, the other states on/off.
-      if (/^(Pos|Mod|Beh|Health|PhyHealth|.*Pos)$/.test(point.do)) {
+      // Position, mode, behaviour, health, counters and operating capability are numbers, the other states on/off.
+      if (/^(Mod|Beh|.*Health|.*Pos|.*Cnt|OpCntRs|CBOpCap|SwOpCap|POWCap|SwTyp|AutoRecSt|OpTmh)$/.test(point.do)) {
         return IEC61850ValueType.INT32;
       }
       return point.fc === 'MX' ? IEC61850ValueType.FLOAT : IEC61850ValueType.BOOLEAN;
