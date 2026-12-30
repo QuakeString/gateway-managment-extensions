@@ -25,7 +25,7 @@
     <div class="tb-form-panel no-border no-padding">
       <div class="tb-form-row column-xs">
         <div class="fixed-title-width">{{ 'gateway.local-server.source' | translate }}</div>
-        <div class="tb-flex st-srv-id">{{ data.tag.device }}, {{ data.tag.key }}{{ data.tag.scope === 'attribute' ? ' (' + ('gateway.local-server.attribute' | translate) + ')' : '' }}</div>
+        <div class="st-srv-plain st-srv-id">{{ data.tag.device }}, {{ data.tag.key }}{{ data.tag.scope === 'attribute' ? ' (' + ('gateway.local-server.attribute' | translate) + ')' : '' }}</div>
       </div>
       <div class="tb-form-row column-xs">
         <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.name' | translate }}">{{ 'gateway.local-server.name' | translate }}</div>
@@ -39,7 +39,7 @@
       </div>
       <div class="tb-form-row column-xs">
         <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.node-id' | translate }}">{{ 'gateway.local-server.node-id' | translate }}</div>
-        <div class="tb-flex st-srv-id">{{ nodeId }}</div>
+        <div class="st-srv-plain st-srv-id">{{ nodeId }}</div>
         <tb-copy-button [copyText]="nodeId" [tooltipText]="'action.copy' | translate" tooltipPosition="above" icon="content_copy" color="primary" [miniButton]="false"/>
       </div>
       <div class="st-srv-two">

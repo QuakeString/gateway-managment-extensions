@@ -19,7 +19,6 @@
   </mat-tab>
   <mat-tab label="{{ (isLegacy ? 'gateway.server' : 'gateway.opc-connection-to-server') | translate }}{{ urlOptional() ? '' : '*' }}">
     <tb-opc-server-config formControlName="server"
-                          [urlOptional]="urlOptional()"
                           [hideNewFields]="isLegacy"
                           [gatewayDeviceId]="gatewayDeviceId"
                           [connectorName]="connectorName"

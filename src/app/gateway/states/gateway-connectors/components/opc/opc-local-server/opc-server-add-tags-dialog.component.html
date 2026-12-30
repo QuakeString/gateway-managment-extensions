@@ -31,7 +31,7 @@
     </st-gateway-value-picker>
   </div>
   <div mat-dialog-actions class="flex items-center">
-    <span class="st-srv-dim">{{ 'gateway.local-server.selected' | translate: { count: picked().length } }}</span>
+    <span class="st-srv-dim pl-4">{{ 'gateway.local-server.selected' | translate: { count: picked().length } }}</span>
     <span class="flex-1"></span>
     <button mat-button color="primary" type="button" (click)="cancel()">{{ 'action.cancel' | translate }}</button>
     <button mat-raised-button color="primary" type="button" [disabled]="!changed()" (click)="apply()">{{ 'action.add' | translate }}</button>

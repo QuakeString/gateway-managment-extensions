@@ -82,7 +82,7 @@
           <td mat-cell *matCellDef="let row">
             @if (row.incomplete) {
               <span class="st-srv-state" [matTooltip]="'gateway.local-server.incomplete' | translate" matTooltipPosition="above">
-                {{ 'gateway.local-server.read-only' | translate }}<mat-icon class="tb-error">warning</mat-icon></span>
+                {{ 'gateway.local-server.read-only' | translate }}<mat-icon class="st-srv-error">warning</mat-icon></span>
             } @else {
               {{ (row.tag.access === 'readWrite' ? 'gateway.local-server.read-write' : 'gateway.local-server.read-only') | translate }}
             }

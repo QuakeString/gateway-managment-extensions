@@ -70,10 +70,11 @@
   .st-srv-notice {
     padding: 10px 12px;
     border-radius: var(--st-panel-radius, 8px);
-    background: color-mix(in srgb, var(--tb-status-warning) 14%, transparent);
+    border: 1px solid var(--tb-notice-border);
+    background: var(--tb-notice-bg);
   }
 
-  .st-srv-error {
+  .st-srv-error, .st-srv-table .mat-icon.st-srv-error {
     color: var(--tb-status-error);
   }
 
@@ -105,10 +106,6 @@
       background: var(--tb-status-success);
     }
 
-    &.wait {
-      background: var(--tb-status-warning);
-    }
-
     &.bad {
       background: var(--tb-status-error);
     }
@@ -119,6 +116,15 @@
     align-items: center;
     gap: 10px;
     min-width: 0;
+  }
+
+  // A row with text in place of a field is as high as one with a field.
+  .st-srv-plain {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    min-width: 0;
+    min-height: 40px;
   }
 
   .st-srv-table {
@@ -152,5 +158,10 @@
 
   .st-srv-actions {
     text-align: right;
+  }
+
+  // Outside a table, where the theme does not do it.
+  .tb-form-row > .mat-mdc-icon-button {
+    color: var(--tb-text-secondary);
   }
 }

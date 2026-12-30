@@ -97,12 +97,12 @@
       <div class="tb-form-row column-xs">
         <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.endpoints' | translate }}">
           {{ (state().endpoints.length > 1 ? 'gateway.local-server.endpoints' : 'gateway.local-server.endpoint') | translate }}</div>
-        <st-server-addresses class="tb-flex" [addresses]="state().endpoints"/>
+        <st-server-addresses class="flex-1" [addresses]="state().endpoints"/>
       </div>
     }
     <div class="tb-form-row column-xs">
       <div class="fixed-title-width">{{ 'gateway.local-server.status' | translate }}</div>
-      <div class="st-srv-state flex-1">
+      <div class="st-srv-state st-srv-plain flex-1">
         <span class="st-srv-dot" [class]="status().dot"></span>
         <span [class.st-srv-error]="status().dot === 'bad'">{{ status().text }}</span>
       </div>

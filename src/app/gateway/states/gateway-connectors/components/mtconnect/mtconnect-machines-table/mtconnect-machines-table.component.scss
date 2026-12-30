@@ -112,7 +112,7 @@
     }
 
     &.wait {
-      background: var(--tb-status-warning);
+      background: var(--tb-status-warning, #f9a825);
     }
 
     &.bad {

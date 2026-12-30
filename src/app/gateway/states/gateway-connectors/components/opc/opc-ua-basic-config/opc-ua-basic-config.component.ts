@@ -80,8 +80,15 @@ export class OpcUaBasicConfigComponent extends GatewayConnectorBasicConfigDirect
    *  clearing/repushing the whole FormControl value. */
   @ViewChild(MappingTableComponent) mappingTable?: MappingTableComponent;
 
+  @ViewChild(OpcServerConfigComponent) private serverConfig?: OpcServerConfigComponent;
+
   mappingTypes = MappingType;
   isLegacy = false;
+
+  override ngAfterViewInit(): void {
+    this.applyUrlOptional();
+    super.ngAfterViewInit();
+  }
 
   protected override initBasicFormGroup(): FormGroup {
     return this.fb.group({
@@ -92,8 +99,8 @@ export class OpcUaBasicConfigComponent extends GatewayConnectorBasicConfigDirect
   }
 
   protected override onWriteValue(config: OPCBasicConfig_v3_5_2): void {
-    this.updateUrlOptional(config);
     super.onWriteValue(config);
+    this.updateUrlOptional(config);
   }
 
   protected override mapConfigToFormValue(config: OPCBasicConfig_v3_5_2): OPCBasicConfig_v3_5_2 {
@@ -115,7 +122,19 @@ export class OpcUaBasicConfigComponent extends GatewayConnectorBasicConfigDirect
   }
 
   private updateUrlOptional({ localServer, mapping }: OPCBasicConfig_v3_5_2): void {
-    this.urlOptional.set(!!localServer?.enabled && !mapping?.length);
+    const optional = !!localServer?.enabled && !mapping?.length;
+    if (optional !== this.urlOptional()) {
+      this.urlOptional.set(optional);
+      this.applyUrlOptional();
+    }
+  }
+
+  /** Without an event: nobody changed anything. */
+  private applyUrlOptional(): void {
+    if (this.serverConfig) {
+      this.serverConfig.setUrlOptional(this.urlOptional());
+      this.basicFormGroup.get('server').updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   /**

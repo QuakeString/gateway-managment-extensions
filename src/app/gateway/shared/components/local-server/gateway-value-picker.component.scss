@@ -25,6 +25,7 @@
     border: 1px solid var(--tb-border);
     border-radius: var(--st-panel-radius, 8px);
     overflow: hidden;
+    color: var(--tb-text-primary);
   }
 
   .st-srv-devices {
@@ -107,8 +108,12 @@
     overflow: auto;
   }
 
-  .st-srv-tick {
-    width: 48px;
+  .st-srv-table .mat-column-pick {
+    width: 1%;
+  }
+
+  .tb-form-panel-title {
+    color: inherit;
   }
 
   .st-srv-none {

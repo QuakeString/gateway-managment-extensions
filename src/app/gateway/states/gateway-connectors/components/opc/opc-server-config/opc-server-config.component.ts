@@ -83,23 +83,6 @@ export class OpcServerConfigComponent implements ControlValueAccessor, Validator
   @coerceBoolean()
   hideNewFields: boolean = false;
 
-  /** Without the URL of a server there is nothing to connect to, which is fine
-   *  for a connector that is only a server itself. */
-  @Input() set urlOptional(optional: boolean) {
-    if (optional === this.noUrlNeeded) {
-      return;
-    }
-    this.noUrlNeeded = optional;
-    const url = this.serverConfigFormGroup.get('url');
-    url.setValidators([...(optional ? [] : [Validators.required]), Validators.pattern(noLeadTrailSpacesRegex)]);
-    url.updateValueAndValidity({ emitEvent: false });
-    // Not while the page is being checked.
-    Promise.resolve().then(() => this.onValidatorChange());
-  }
-
-  private noUrlNeeded = false;
-  private onValidatorChange: () => void = () => {};
-
   /** Threaded down from the connector form so we can invoke RPCs against the
    *  already-running gateway — needed by the Discover Endpoints button. */
   @Input() gatewayDeviceId: string;
@@ -171,8 +154,13 @@ export class OpcServerConfigComponent implements ControlValueAccessor, Validator
     this.onTouched = fn;
   }
 
-  registerOnValidatorChange(fn: () => void): void {
-    this.onValidatorChange = fn;
+  /** Without the URL of a server there is nothing to connect to, which is fine
+   *  for a connector that is only a server itself. */
+  setUrlOptional(optional: boolean): void {
+    const url = this.serverConfigFormGroup.get('url');
+    url.setValidators([...(optional ? [] : [Validators.required]), Validators.pattern(noLeadTrailSpacesRegex)]);
+    url.updateValueAndValidity({ emitEvent: false });
+    this.cd.markForCheck();
   }
 
   validate(): ValidationErrors | null {
