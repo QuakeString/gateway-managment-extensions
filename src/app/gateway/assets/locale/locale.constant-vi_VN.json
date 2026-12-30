@@ -621,7 +621,7 @@
     "send-change-data-hint": "Các giá trị sẽ chỉ được lưu vào cơ sở dữ liệu nếu chúng khác với các giá trị tương ứng trong thông điệp đã chuyển đổi trước đó. Chức năng này áp dụng cho cả thuộc tính và chuỗi thời gian trong đầu ra của bộ chuyển đổi.",
     "server": "Máy chủ",
     "server-hostname": "Tên máy chủ",
-    "server-slave": "Máy chủ (Slave)",
+    "master-client": "Master (Máy khách)",
     "servers-slaves": "Máy chủ (Slaves)",
     "server-port": "Cổng máy chủ",
     "server-url": "URL endpoint máy chủ",
