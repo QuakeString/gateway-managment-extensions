@@ -233,6 +233,7 @@
               [gatewayDeviceId]="$safeNavigationMigration(device?.id)"
               [connectorName]="connectorForm.get('name').value"
               (initialized)="basicConfigInitSubject.next()"
+              [gatewayVersion]="gatewayVersion"
             />
             <ng-template #legacy>
               <tb-opc-ua-legacy-basic-config

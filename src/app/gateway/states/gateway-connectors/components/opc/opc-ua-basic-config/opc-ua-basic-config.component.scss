@@ -22,3 +22,15 @@
     height: 100%;
   }
 }
+
+.st-tab-badge {
+  min-width: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--tb-primary);
+  color: var(--tb-on-primary, #fff);
+  font-size: 12px;
+  line-height: 20px;
+  text-align: center;
+}

@@ -36,3 +36,7 @@ export * from './data-mapping/data-mapping.component';
 export * from './data-mapping/open-keys-spreadsheet';
 export * from './live-values/live-values.models';
 export * from './live-values/connector-live-context.service';
+export * from './local-server/local-server.models';
+export * from './local-server/local-server.store';
+export * from './local-server/server-addresses.component';
+export * from './local-server/gateway-value-picker.component';

@@ -1,0 +1,93 @@
+<!--
+  Copyright © 2016-2026 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="st-srv-pick">
+  <div class="st-srv-devices">
+    <div class="st-srv-sub st-srv-head">{{ 'gateway.local-server.devices' | translate }}</div>
+    @for (d of devices() ?? []; track d.name) {
+      <button type="button" class="st-srv-device" [class.st-on]="d.name === device()" [attr.aria-pressed]="d.name === device()"
+              (click)="open(d.name)">
+        <span class="st-srv-device-name">
+          <span class="st-srv-cut" [title]="d.name">{{ d.name }}</span>
+          <span class="st-srv-sub st-srv-cut">{{ 'gateway.local-server.device-details' | translate: { connector: d.connector || d.connectorType, count: d.keys } }}</span>
+        </span>
+        @if (pickedPerDevice()[d.name]; as count) {
+          <span class="st-srv-count">{{ count }}</span>
+        }
+      </button>
+    }
+  </div>
+  <div class="st-srv-values">
+    <div class="st-srv-wait">@if (!error() && (!devices() || (devices()?.length && !values()))) {<mat-progress-bar mode="indeterminate"/>}</div>
+    @if (error()) {
+      <div class="st-srv-error">
+        <mat-icon>error_outline</mat-icon>
+        <span class="flex-1">{{ error() }}</span>
+        <button mat-button color="primary" type="button" (click)="load()">{{ 'action.refresh' | translate }}</button>
+      </div>
+    } @else if (devices() && !devices().length) {
+      <div class="tb-form-hint tb-primary-fill tb-flex center">{{ 'gateway.local-server.no-devices' | translate }}</div>
+    }
+    @if (device() && values(); as all) {
+      <div class="st-srv-bar">
+        <span class="tb-form-panel-title st-srv-cut flex-1">{{ device() }}</span>
+        <label class="st-srv-search">
+          <mat-icon>search</mat-icon>
+          <input type="text" [value]="search()" (input)="searched($any($event.target).value)"
+                 [placeholder]="'gateway.gw-search' | translate" [attr.aria-label]="'gateway.gw-search' | translate"/>
+        </label>
+      </div>
+      <div class="st-srv-table st-srv-list">
+        <table mat-table [dataSource]="visible()" class="mat-elevation-z0">
+          <ng-container matColumnDef="pick">
+            <th mat-header-cell *matHeaderCellDef class="st-srv-tick">
+              <mat-checkbox color="primary" [checked]="allPicked()" [indeterminate]="somePicked()" [disabled]="!free().length"
+                            [aria-label]="'gateway.local-server.select-all' | translate" (change)="toggleAll()"/>
+            </th>
+            <td mat-cell *matCellDef="let row" class="st-srv-tick">
+              <mat-checkbox color="primary" [checked]="row.added || pickedIds().has(row.id)" [disabled]="row.added"
+                            [aria-label]="row.key" (click)="$event.stopPropagation()" (change)="toggle(row)"/>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="key">
+            <th mat-header-cell *matHeaderCellDef>{{ 'gateway.local-server.value' | translate }}</th>
+            <td mat-cell *matCellDef="let row">
+              <div class="st-srv-cut" [class.st-srv-dim]="row.added" [title]="row.key">{{ row.key }}</div>
+              @if (row.added || row.scope === 'attribute') {
+                <div class="st-srv-sub">{{ (row.added ? 'gateway.local-server.already-added' : 'gateway.local-server.attribute') | translate }}</div>
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="live">
+            <th mat-header-cell *matHeaderCellDef>{{ 'gateway.local-server.last-value' | translate }}</th>
+            <td mat-cell *matCellDef="let row"><div class="st-srv-cut" [class.st-srv-dim]="row.stale || row.added" [title]="row.shown">{{ row.shown }}</div></td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="['pick', 'key', 'live']; sticky: true"></tr>
+          <tr mat-row *matRowDef="let row; columns: ['pick', 'key', 'live'];" (click)="toggle(row)" [class.cursor-pointer]="!row.added"></tr>
+        </table>
+        @if (!found().length) {
+          <div class="st-srv-none st-srv-dim">{{ 'gateway.local-server.no-match' | translate }}</div>
+        }
+      </div>
+      @if (found().length > pageSize) {
+        <mat-paginator [length]="found().length" [pageIndex]="page()" [pageSize]="pageSize" hidePageSize showFirstLastButtons (page)="turned($event)"/>
+      }
+      @if (total() > all.length) {
+        <div class="st-srv-sub">{{ 'gateway.local-server.first-values' | translate: { count: all.length, total: total() } }}</div>
+      }
+    }
+    <ng-content/>
+  </div>
+</div>

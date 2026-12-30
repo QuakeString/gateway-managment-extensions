@@ -17,6 +17,7 @@ export * from './connectors.model';
 export * from './modbus.models';
 export * from './mqtt.models';
 export * from './opc.models';
+export * from './opc-local-server.models';
 export * from './socket.models';
 export * from './bacnet.models';
 export * from './rest.models';
