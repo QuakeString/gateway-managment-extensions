@@ -46,6 +46,11 @@
     min-width: 80px;
   }
 
+  // A long name takes two lines on a narrow page instead of being cut off.
+  .tb-form-row .fixed-title-width {
+    white-space: normal !important;
+  }
+
   .st-srv-search {
     display: flex;
     align-items: center;

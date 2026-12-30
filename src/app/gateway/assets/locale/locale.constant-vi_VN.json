@@ -781,7 +781,7 @@
     "tls-path-ca-certificate": "Đường dẫn đến chứng chỉ CA trên gateway",
     "tls-path-client-certificate": "Đường dẫn đến chứng chỉ client trên gateway",
     "tls-connection": "Kết nối TLS",
-    "master-connections": "Kết nối Master",
+    "client": "Client",
     "method-filter": "Bộ lọc phương thức",
     "method-filter-hint": "Biểu thức chính quy để lọc phương thức RPC đến từ nền tảng.",
     "method-filter-required": "Bộ lọc phương thức là bắt buộc.",

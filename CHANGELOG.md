@@ -12,6 +12,16 @@ Sentient Gateway new enough to support them (named in the entry).
 
 ## [Unreleased]
 
+### Changed
+- OPC UA and Modbus connectors: the tab with the servers the gateway reads from
+  is now called **Client**, next to **Server**. The texts of both connectors use
+  the standard OPC UA and Modbus terms (for example **Minimum sampling
+  interval**, **Security policy**, **Authentication**, **Byte order**).
+
+### Fixed
+- OPC UA **Server** tab: the smallest minimum sampling interval is 100 ms, which
+  is what the gateway uses; the page accepted 50 ms.
+
 ### Added
 - OPC UA connector: a **Server** tab. The gateway itself becomes an OPC UA
   server and gives the values of all its connectors to any OPC UA client

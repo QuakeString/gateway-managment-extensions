@@ -784,7 +784,7 @@
     "tls-path-ca-certificate": "སྒོ་ཁའི་སྟེང་ CA ལག་ཁྱེར་ལུ་འགྲུལ་ལམ་",
     "tls-path-client-certificate": "སྒོ་ཁའི་སྟེང་ client ལག་ཁྱེར་ལུ་འགྲུལ་ལམ་",
     "tls-connection": "TLS མཐུད་ལམ་",
-    "master-connections": "གཙོ་བོའི་མཐུད་ལམ་ཚུ་",
+    "client": "Client",
     "method-filter": "ཐབས་ལམ་ཚགས་མ་",
     "method-filter-hint": "མཉེན་གཞི་ལས་ཡོང་བཞིན་པའི་ RPC ཐབས་ལམ་ཚགས་ནིའི་དོན་ལུ་ རྒྱུན་ལྡན་བརྗོད་ཚིག",
     "method-filter-required": "ཐབས་ལམ་ཚགས་མ་ དགོས་མཁོ་ཡོད།",

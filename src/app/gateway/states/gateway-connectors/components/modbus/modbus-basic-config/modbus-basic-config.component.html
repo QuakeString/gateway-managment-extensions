@@ -17,7 +17,7 @@
   <mat-tab label="{{ 'gateway.general' | translate }}">
     <ng-container [ngTemplateOutlet]="generalTabContent"></ng-container>
   </mat-tab>
-  <mat-tab label="{{ 'gateway.master-connections' | translate }}">
+  <mat-tab label="{{ 'gateway.client' | translate }}">
     <tb-modbus-master-table [isLegacy]="isLegacy" formControlName="master"
                             [gatewayDeviceId]="gatewayDeviceId"
                             [connectorName]="connectorName"></tb-modbus-master-table>

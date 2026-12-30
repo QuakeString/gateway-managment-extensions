@@ -785,7 +785,7 @@
     "tls-path-ca-certificate": "गेटवे पर CA प्रमाणपत्र का पथ",
     "tls-path-client-certificate": "गेटवे पर क्लाइंट प्रमाणपत्र का पथ",
     "tls-connection": "TLS कनेक्शन",
-    "master-connections": "मास्टर कनेक्शन",
+    "client": "क्लाइंट",
     "method-filter": "विधि फ़िल्टर",
     "method-filter-hint": "प्लेटफ़ॉर्म से आने वाली RPC विधि को फ़िल्टर करने के लिए नियमित अभिव्यक्ति।",
     "method-filter-required": "विधि फ़िल्टर आवश्यक है।",
