@@ -2165,7 +2165,7 @@
       "status-running": "Running",
       "status-stopped": "Stopped",
       "status-counts": "Clients: {{clients}}, tags: {{tags}}",
-      "container": "The gateway runs in Docker. Clients connect to the address of the Docker host, and port {{port}} must be published in the Docker Compose file.",
+      "container": "The gateway runs in Docker. Clients connect to the address of the Docker host, and port {{port}} must be open: in SENTIENT Platform Manager under Gateway > Advanced > Open ports, or as a published port in the Docker Compose file.",
       "values": "Data",
       "offline-value": "Value when source is offline",
       "offline-last": "Last value with Bad quality",
