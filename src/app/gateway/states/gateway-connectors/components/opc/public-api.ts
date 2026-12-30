@@ -21,3 +21,4 @@ export * from './opc-ua-node-browser-dialog/opc-ua-node-browser-dialog.component
 export * from './opc-ua-scan-dialog/opc-ua-scan-dialog.component';
 export * from './opc-ua-method-calls-panel/opc-ua-method-calls-panel.component';
 export * from './opc-ua-method-calls-panel/opc-ua-method-calls-panel.models';
+export * from './opc-local-server/opc-local-server.component';

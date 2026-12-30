@@ -93,7 +93,7 @@
   .st-mtc-notice {
     padding: 10px 12px;
     border-radius: var(--st-panel-radius, 8px);
-    background: color-mix(in srgb, var(--tb-status-warning) 14%, transparent);
+    background: color-mix(in srgb, var(--tb-status-warning, #f9a825) 14%, transparent);
   }
 
   .st-mtc-error {

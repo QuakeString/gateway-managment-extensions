@@ -1,0 +1,134 @@
+<!--
+  Copyright © 2016-2026 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="tb-form-panel stroked">
+  <div class="st-srv-bar">
+    @if (registers().length) {
+      <label class="st-srv-search">
+        <mat-icon>search</mat-icon>
+        <input type="text" [value]="search()" (input)="searched($any($event.target).value)"
+               [placeholder]="'gateway.gw-search' | translate" [attr.aria-label]="'gateway.gw-search' | translate"/>
+      </label>
+      <span class="flex-1"></span>
+      <button mat-stroked-button color="primary" type="button" (click)="download()" [attr.aria-label]="'gateway.local-server.register-list' | translate"
+              [matTooltip]="'gateway.hints.modbus-local-server.register-list' | translate" matTooltipPosition="above">
+        <mat-icon>file_download</mat-icon>
+        <span class="st-srv-label">{{ 'gateway.local-server.register-list' | translate }}</span>
+      </button>
+    } @else {
+      <span class="flex-1"></span>
+    }
+    <button mat-stroked-button color="primary" type="button" (click)="addFixed()" [attr.aria-label]="'gateway.local-server.add-fixed' | translate"
+            [matTooltip]="'gateway.hints.modbus-local-server.fixed' | translate" matTooltipPosition="above">
+      <mat-icon>add</mat-icon>
+      <span class="st-srv-label">{{ 'gateway.local-server.add-fixed' | translate }}</span>
+    </button>
+    <button mat-stroked-button color="primary" type="button" (click)="add()" [disabled]="!gatewayDeviceId()"
+            [attr.aria-label]="'gateway.local-server.add-tags' | translate">
+      <mat-icon>add</mat-icon>
+      <span class="st-srv-label">{{ 'gateway.local-server.add-tags' | translate }}</span>
+    </button>
+  </div>
+
+  <div class="st-srv-tables">
+    <tb-toggle-select [ngModel]="table()" (ngModelChange)="open($event)" appearance="fill">
+      @for (t of tables; track t.id) {
+        <tb-toggle-option [value]="t.id">{{ t.label | translate }}{{ counts()[t.id] ? ' (' + counts()[t.id] + ')' : '' }}</tb-toggle-option>
+      }
+    </tb-toggle-select>
+  </div>
+
+  @if (!registers().length) {
+    <div class="tb-form-hint tb-primary-fill tb-flex center">{{ 'gateway.local-server.no-tags' | translate }}</div>
+  } @else if (!inTable().length) {
+    <div class="tb-form-hint tb-primary-fill tb-flex center">{{ 'gateway.local-server.none-in-table' | translate }}</div>
+  } @else {
+    <div class="st-srv-table">
+      <table mat-table [dataSource]="visible()" [trackBy]="byId" class="mat-elevation-z0">
+        <ng-container matColumnDef="register">
+          <th mat-header-cell *matHeaderCellDef>
+            <span class="st-srv-numbering">{{ 'gateway.local-server.register' | translate }}
+              <button mat-button color="primary" type="button" (click)="fromZero.set(!fromZero())"
+                      [matTooltip]="'gateway.hints.modbus-local-server.numbering' | translate" matTooltipPosition="above">
+                {{ fromZero() ? ('gateway.local-server.from-zero' | translate) : firstNumber() }}</button></span>
+          </th>
+          <td mat-cell *matCellDef="let row">
+            <div [class.st-srv-error]="row.clash">{{ row.range }}</div>
+            @if (row.clash) {
+              <div class="st-srv-sub st-srv-cut st-srv-error">{{ 'gateway.local-server.overlaps' | translate: { name: row.clash } }}</div>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="tag">
+          <th mat-header-cell *matHeaderCellDef>{{ 'gateway.local-server.tag' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <div class="st-srv-cut" [title]="row.name">{{ row.name }}</div>
+            <div class="st-srv-sub st-srv-cut" [title]="row.under">{{ row.under }}</div>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="type">
+          <th mat-header-cell *matHeaderCellDef>{{ 'gateway.local-server.data-type' | translate }}</th>
+          <td mat-cell *matCellDef="let row">{{ row.type }}</td>
+        </ng-container>
+        <ng-container matColumnDef="value">
+          <th mat-header-cell *matHeaderCellDef>{{ 'gateway.local-server.live-value' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            @if (row.offline) {
+              <span class="st-srv-state" [matTooltip]="'gateway.hints.modbus-local-server.no-value' | translate" matTooltipPosition="above">
+                <span class="st-srv-dot bad"></span><span class="st-srv-error">{{ 'gateway.local-server.no-value' | translate }}</span></span>
+            } @else {
+              <div class="st-srv-cut" [title]="row.value">{{ row.value || '–' }}</div>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="access">
+          <th mat-header-cell *matHeaderCellDef>{{ 'gateway.local-server.access' | translate }}</th>
+          <td mat-cell *matCellDef="let row">
+            <div>{{ (row.writable ? 'gateway.local-server.read-write' : 'gateway.local-server.read-only') | translate }}</div>
+            @if (row.missing) {
+              <div class="st-srv-sub st-srv-error" [matTooltip]="'gateway.local-server.incomplete' | translate" matTooltipPosition="above">
+                {{ 'gateway.local-server.missing-' + row.missing | translate }}</div>
+            }
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="actions" stickyEnd>
+          <th mat-header-cell *matHeaderCellDef></th>
+          <td mat-cell *matCellDef="let row" class="st-srv-actions">
+            <button mat-icon-button type="button" (click)="$event.stopPropagation(); edit(row.register)" [matTooltip]="'gateway.gw-edit' | translate">
+              <mat-icon>edit</mat-icon>
+            </button>
+            <button mat-icon-button type="button" (click)="$event.stopPropagation(); remove(row.register)" [matTooltip]="'gateway.gw-delete' | translate">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </td>
+        </ng-container>
+        <ng-container matColumnDef="gap">
+          <td mat-cell *matCellDef="let row" [attr.colspan]="columns.length" class="st-srv-gap">
+            {{ 'gateway.local-server.free' | translate: { range: row.range, count: row.gap } }}</td>
+        </ng-container>
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: ['gap']; when: isGap" class="st-srv-gap-row"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns;" (click)="edit(row.register)" class="cursor-pointer"></tr>
+      </table>
+      @if (!found().length) {
+        <div class="tb-form-hint tb-flex center">{{ 'gateway.local-server.no-match' | translate }}</div>
+      }
+    </div>
+    @if (inTable().length > 20) {
+      <mat-paginator [length]="found().length" [pageIndex]="page() > lastPage() ? lastPage() : page()" [pageSize]="pageSize()"
+                     [pageSizeOptions]="[20, 50, 100]" showFirstLastButtons (page)="turned($event)"/>
+    }
+  }
+</div>

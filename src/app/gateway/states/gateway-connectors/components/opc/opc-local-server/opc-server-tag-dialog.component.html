@@ -1,0 +1,106 @@
+<!--
+  Copyright © 2016-2026 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="st-srv-dialog">
+  <mat-toolbar color="primary">
+    <h2>{{ 'gateway.local-server.edit-tag' | translate }}</h2>
+    <span class="flex-1"></span>
+    <button mat-icon-button (click)="cancel()" type="button">
+      <mat-icon class="material-icons">close</mat-icon>
+    </button>
+  </mat-toolbar>
+  <div mat-dialog-content [formGroup]="form">
+    <div class="tb-form-panel no-border no-padding">
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width">{{ 'gateway.local-server.source' | translate }}</div>
+        <div class="st-srv-plain st-srv-id">{{ data.tag.device }}, {{ data.tag.key }}{{ data.tag.scope === 'attribute' ? ' (' + ('gateway.local-server.attribute' | translate) + ')' : '' }}</div>
+      </div>
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.name' | translate }}">{{ 'gateway.local-server.name' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <input matInput formControlName="name"/>
+          @if (form.controls.name.invalid) {
+            <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                      [matTooltip]="(form.controls.name.hasError('used') ? 'gateway.local-server.name-used' : 'gateway.local-server.required') | translate">warning</mat-icon>
+          }
+        </mat-form-field>
+      </div>
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.node-id' | translate }}">{{ 'gateway.local-server.node-id' | translate }}</div>
+        <div class="st-srv-plain st-srv-id">{{ nodeId }}</div>
+        <tb-copy-button [copyText]="nodeId" [tooltipText]="'action.copy' | translate" tooltipPosition="above" icon="content_copy" color="primary" [miniButton]="false"/>
+      </div>
+      <div class="st-srv-two">
+        <div class="tb-form-row column-xs">
+          <div class="st-srv-short">{{ 'gateway.local-server.data-type' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <mat-select formControlName="dataType">
+              @for (type of dataTypes; track type) { <mat-option [value]="type">{{ type }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row column-xs">
+          <div class="st-srv-short">{{ 'gateway.local-server.unit' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput formControlName="unit" placeholder="{{ 'gateway.set' | translate }}"/>
+          </mat-form-field>
+        </div>
+      </div>
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width">{{ 'gateway.local-server.description' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <input matInput formControlName="description" placeholder="{{ 'gateway.set' | translate }}"/>
+        </mat-form-field>
+      </div>
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width">{{ 'gateway.local-server.access' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <mat-select formControlName="access">
+            <mat-option value="read">{{ 'gateway.local-server.read-only' | translate }}</mat-option>
+            <mat-option value="readWrite">{{ 'gateway.local-server.read-write' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="st-srv-writing" *stExpand="writable()">
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.local-server.write-with' | translate }}">{{ 'gateway.local-server.write-with' | translate }}</div>
+          <st-write-method-field class="flex-1" [control]="form.controls.writeMethod" [gatewayDeviceId]="data.gatewayDeviceId" [device]="data.tag.device"/>
+        </div>
+        <div class="st-srv-two" *stExpand="numeric()">
+          <div class="tb-form-row column-xs">
+            <div class="st-srv-short tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.local-server.limits' | translate }}">{{ 'gateway.local-server.lowest' | translate }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <input matInput type="number" formControlName="min" placeholder="{{ 'gateway.set' | translate }}"/>
+            </mat-form-field>
+          </div>
+          <div class="tb-form-row column-xs">
+            <div class="st-srv-short tb-required">{{ 'gateway.local-server.highest' | translate }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <input matInput type="number" formControlName="max" placeholder="{{ 'gateway.set' | translate }}"/>
+              @if (form.hasError('limits')) {
+                <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                          [matTooltip]="'gateway.local-server.limits-order' | translate">warning</mat-icon>
+              }
+            </mat-form-field>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div mat-dialog-actions class="flex items-center justify-end">
+    <button mat-button color="primary" type="button" (click)="cancel()">{{ 'action.cancel' | translate }}</button>
+    <button mat-raised-button color="primary" type="button" [disabled]="form.invalid || !form.dirty" (click)="apply()">{{ 'action.apply' | translate }}</button>
+  </div>
+</div>

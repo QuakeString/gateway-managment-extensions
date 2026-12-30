@@ -13,11 +13,11 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<mat-tab-group [formGroup]="basicFormGroup">
+<mat-tab-group [formGroup]="basicFormGroup" (selectedIndexChange)="tab.set($event)">
   <mat-tab label="{{ 'gateway.general' | translate }}">
     <ng-container [ngTemplateOutlet]="generalTabContent"></ng-container>
   </mat-tab>
-  <mat-tab label="{{ 'gateway.server' | translate }}*">
+  <mat-tab label="{{ (isLegacy ? 'gateway.server' : 'gateway.opc-connection-to-server') | translate }}{{ urlOptional() ? '' : '*' }}">
     <tb-opc-server-config formControlName="server"
                           [hideNewFields]="isLegacy"
                           [gatewayDeviceId]="gatewayDeviceId"
@@ -36,5 +36,17 @@
                         [gatewayDeviceId]="gatewayDeviceId"
                         [connectorName]="connectorName"></tb-mapping-table>
     </div>
+  </mat-tab>
+  <mat-tab *ngIf="!isLegacy">
+    <ng-template mat-tab-label>
+      {{ 'gateway.server' | translate }}
+      <span *ngIf="localServer.waiting() as count" class="st-tab-badge"
+            [matTooltip]="'gateway.local-server.waiting' | translate">{{ count }}</span>
+    </ng-template>
+    <st-opc-local-server #localServer formControlName="localServer"
+                         [gatewayDeviceId]="gatewayDeviceId"
+                         [connectorName]="connectorName"
+                         [gatewayVersion]="gatewayVersion"
+                         [active]="tab() === 3"/>
   </mat-tab>
 </mat-tab-group>

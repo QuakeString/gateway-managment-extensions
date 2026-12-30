@@ -1,0 +1,150 @@
+<!--
+  Copyright © 2016-2026 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="st-srv-dialog">
+  <mat-toolbar color="primary">
+    <h2>{{ (data.isNew ? 'gateway.local-server.add-fixed' : 'gateway.local-server.edit-register') | translate }}</h2>
+    <span class="flex-1"></span>
+    <button mat-icon-button (click)="cancel()" type="button">
+      <mat-icon class="material-icons">close</mat-icon>
+    </button>
+  </mat-toolbar>
+  <div mat-dialog-content [formGroup]="form">
+    <div class="tb-form-panel no-border no-padding">
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width">{{ 'gateway.local-server.source' | translate }}</div>
+        <div class="st-srv-plain st-srv-id">
+          @if (fixed) {
+            {{ 'gateway.local-server.fixed-value' | translate }}
+          } @else {
+            {{ data.register.device }}, {{ status ? ('gateway.local-server.device-connected' | translate) : data.register.key }}{{ data.register.scope === 'attribute' ? ' (' + ('gateway.local-server.attribute' | translate) + ')' : '' }}
+          }
+        </div>
+      </div>
+      <div class="st-srv-two">
+        @if (!status) {
+          <div class="tb-form-row column-xs">
+            <div class="st-srv-short tb-required">{{ 'gateway.local-server.tag-name' | translate }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <input matInput formControlName="name" [placeholder]="'gateway.set' | translate"/>
+            </mat-form-field>
+          </div>
+        }
+        @if (numeric()) {
+          <div class="tb-form-row column-xs">
+            <div class="st-srv-short">{{ 'gateway.local-server.unit' | translate }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <input matInput formControlName="unit" [placeholder]="'gateway.set' | translate"/>
+            </mat-form-field>
+          </div>
+        }
+        <div class="tb-form-row column-xs">
+          <div class="st-srv-short">{{ 'gateway.local-server.table' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <mat-select formControlName="table">
+              @for (table of tables; track table.id) { <mat-option [value]="table.id">{{ table.label | translate }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row column-xs">
+          <div class="st-srv-short tb-required">{{ 'gateway.local-server.register' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput inputmode="numeric" formControlName="register"/>
+            @if (form.hasError('register')) {
+              <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                        [matTooltip]="'gateway.local-server.register-invalid' | translate">warning</mat-icon>
+            }
+          </mat-form-field>
+        </div>
+        @if (!bits()) {
+          <div class="tb-form-row column-xs">
+            <div class="st-srv-short" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.data-type' | translate }}">{{ 'gateway.local-server.data-type' | translate }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <mat-select formControlName="type">
+                @for (type of types(); track type) { <mat-option [value]="type">{{ type }}</mat-option> }
+              </mat-select>
+            </mat-form-field>
+          </div>
+          <div class="tb-form-row column-xs">
+            <div class="st-srv-short">{{ 'gateway.local-server.uses' | translate }}</div>
+            <div class="st-srv-plain">{{ used() || '–' }}</div>
+          </div>
+        }
+      </div>
+      <div class="st-srv-notice" *stExpand="overlap()">
+        <mat-icon>warning_amber</mat-icon>
+        <span>{{ 'gateway.local-server.overlaps-range' | translate: { name: overlap()?.name, range: overlap()?.range } }}</span>
+      </div>
+      @if (fixed) {
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.fixed-start' | translate }}">{{ 'gateway.local-server.value' | translate }}</div>
+          @if (numeric()) {
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <input matInput type="number" formControlName="value"/>
+            </mat-form-field>
+          } @else {
+            <div class="st-srv-plain"><mat-slide-toggle class="mat-slide" formControlName="on" [aria-label]="'gateway.local-server.value' | translate"/></div>
+          }
+        </div>
+      }
+      <div class="tb-form-row column-xs">
+        @if (canWrite()) {
+          <div class="fixed-title-width">{{ 'gateway.local-server.access' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <mat-select formControlName="access">
+              <mat-option value="read">{{ 'gateway.local-server.read-only' | translate }}</mat-option>
+              <mat-option value="readWrite">{{ 'gateway.local-server.read-write' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        } @else {
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ (status ? 'gateway.hints.modbus-local-server.status-bits' : 'gateway.hints.modbus-local-server.read-only') | translate }}">{{ 'gateway.local-server.access' | translate }}</div>
+          <div class="st-srv-plain">{{ 'gateway.local-server.read-only' | translate }}</div>
+        }
+      </div>
+      <div class="st-srv-writing" *stExpand="writable() && (!fixed || numeric())">
+        @if (!fixed) {
+          <div class="tb-form-row column-xs">
+            <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.local-server.write-with' | translate }}">{{ 'gateway.local-server.write-with' | translate }}</div>
+            <st-write-method-field class="flex-1" [control]="form.controls.writeMethod" [gatewayDeviceId]="data.gatewayDeviceId" [device]="data.register.device"/>
+          </div>
+        }
+        @if (numeric()) {
+          <div class="st-srv-two">
+            <div class="tb-form-row column-xs">
+              <div class="st-srv-short" [class.tb-required]="!fixed" tb-hint-tooltip-icon="{{ 'gateway.hints.local-server.limits' | translate }}">{{ 'gateway.local-server.lowest' | translate }}</div>
+              <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                <input matInput type="number" formControlName="min" [placeholder]="'gateway.set' | translate"/>
+              </mat-form-field>
+            </div>
+            <div class="tb-form-row column-xs">
+              <div class="st-srv-short" [class.tb-required]="!fixed">{{ 'gateway.local-server.highest' | translate }}</div>
+              <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                <input matInput type="number" formControlName="max" [placeholder]="'gateway.set' | translate"/>
+                @if (form.hasError('limits')) {
+                  <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                            [matTooltip]="'gateway.local-server.limits-order' | translate">warning</mat-icon>
+                }
+              </mat-form-field>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+  <div mat-dialog-actions class="flex items-center justify-end">
+    <button mat-button color="primary" type="button" (click)="cancel()">{{ 'action.cancel' | translate }}</button>
+    <button mat-raised-button color="primary" type="button" [disabled]="form.invalid || !form.dirty" (click)="apply()">{{ (data.isNew ? 'action.add' : 'action.apply') | translate }}</button>
+  </div>
+</div>

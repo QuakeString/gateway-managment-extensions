@@ -14,7 +14,7 @@
 /// limitations under the License.
 ///
 
-import { ChangeDetectionStrategy, Component, forwardRef, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, forwardRef } from '@angular/core';
 import { NG_VALIDATORS, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { EllipsisChipListDirective } from '../../../../../shared/directives/public-api';
 import {
@@ -28,6 +28,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { SharedModule } from '@shared/public-api';
 import { ModbusSlaveConfigComponent } from '../modbus-slave-config/modbus-slave-config.component';
+import { ModbusLocalServerComponent } from '../modbus-local-server/modbus-local-server.component';
 import { ModbusMasterTableComponent } from '../modbus-master-table/modbus-master-table.component';
 import {
   ModbusBasicConfigDirective
@@ -57,22 +58,19 @@ import { ModbusVersionMappingUtil } from '../../../utils/public-api';
     ModbusSlaveConfigComponent,
     ModbusMasterTableComponent,
     EllipsisChipListDirective,
+    ModbusLocalServerComponent,
   ],
   styleUrls: ['./modbus-basic-config.component.scss'],
 })
 export class ModbusLegacyBasicConfigComponent extends ModbusBasicConfigDirective<ModbusBasicConfig, ModbusLegacyBasicConfig> {
-  /** Bound by the shared template (it asks the gateway, e.g. to browse); unused here. */
-  @Input() gatewayDeviceId: string;
-  @Input() connectorName: string;
-
-
   isLegacy = true;
 
   protected override mapConfigToFormValue(config: ModbusLegacyBasicConfig): ModbusBasicConfig {
     return {
       master: config.master?.slaves ? config.master : { slaves: [] } as ModbusMasterConfig<LegacySlaveConfig>,
       slave: config.slave ? ModbusVersionMappingUtil.mapSlaveToUpgradedVersion(config.slave as ModbusLegacySlave) : {},
-    } as ModbusBasicConfig;
+      localServer: null,
+    } as unknown as ModbusBasicConfig;
   }
 
   protected override getMappedValue(value: ModbusBasicConfig): ModbusLegacyBasicConfig {

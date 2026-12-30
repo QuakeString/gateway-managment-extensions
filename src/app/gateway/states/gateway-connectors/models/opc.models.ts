@@ -24,6 +24,7 @@ import {
   OPCUaSourceType,
   RpcMethod
 } from './connectors.model';
+import { OpcLocalServer } from './opc-local-server.models';
 import { Attribute, Timeseries } from '../../../shared/models/gateway.models';
 
 export interface ServerConfig {
@@ -50,6 +51,7 @@ export type OPCBasicConfig = OPCBasicConfig_v3_5_2 | OPCLegacyBasicConfig;
 export interface OPCBasicConfig_v3_5_2 {
   mapping: DeviceConnectorMapping[];
   server: ServerConfig;
+  localServer?: OpcLocalServer;
 }
 
 export interface OPCLegacyBasicConfig {

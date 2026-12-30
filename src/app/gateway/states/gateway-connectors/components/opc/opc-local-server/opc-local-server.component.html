@@ -1,0 +1,216 @@
+<!--
+  Copyright © 2016-2026 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="tb-form-panel no-border no-padding padding-top">
+  @if (tooOld()) {
+    <div class="st-srv-notice">
+      <mat-icon>info_outline</mat-icon>
+      <span>{{ 'gateway.local-server.needs-version' | translate: { version: neededVersion, current: gatewayVersion() } }}</span>
+    </div>
+  }
+  <div class="tb-form-row st-srv-top">
+    <mat-slide-toggle class="mat-slide" [checked]="enabled()" [disabled]="tooOld() && !enabled()" (change)="toggle($event.checked)">
+      <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.enable' | translate }}">{{ 'gateway.local-server.enable' | translate }}</mat-label>
+    </mat-slide-toggle>
+    <span class="flex-1"></span>
+    @if (enabled()) {
+      <tb-toggle-select [ngModel]="section()" (ngModelChange)="section.set($event)" appearance="fill">
+        <tb-toggle-option value="connection">{{ 'gateway.local-server.connection' | translate }}</tb-toggle-option>
+        <tb-toggle-option value="security">{{ 'gateway.local-server.security' | translate }}</tb-toggle-option>
+        <tb-toggle-option value="tags">{{ 'gateway.local-server.tags' | translate }}</tb-toggle-option>
+        <tb-toggle-option value="clients">{{ 'gateway.local-server.clients' | translate }}{{ waiting() ? ' (' + waiting() + ')' : '' }}</tb-toggle-option>
+      </tb-toggle-select>
+    }
+  </div>
+
+  <div class="st-srv-notice" *stExpand="problem()">
+    <mat-icon>warning_amber</mat-icon>
+    <span class="flex-1">{{ problem()?.text ?? 'gateway.local-server.problem-user' | translate }}</span>
+    @if (problem() && problem().section !== section()) {
+      <button mat-button color="primary" type="button" (click)="section.set(problem().section)">{{ 'gateway.local-server.' + problem().section | translate }}</button>
+    }
+  </div>
+
+  @if (!enabled()) {
+    <div class="st-srv-off st-srv-dim">{{ 'gateway.local-server.off' | translate }}</div>
+  } @else {
+    @switch (section()) {
+      @case ('connection') { <ng-container [ngTemplateOutlet]="connection"/> }
+      @case ('security') { <ng-container [ngTemplateOutlet]="security"/> }
+      @case ('tags') {
+        <st-opc-server-tags [tags]="tags()" [autoDevices]="autoDevices()" [store]="store"
+                            [gatewayDeviceId]="gatewayDeviceId()" [connectorName]="connectorName()"
+                            (tagsChange)="tagsChanged($event)" (autoDevicesChange)="autoDevicesChanged($event)"/>
+      }
+      @case ('clients') {
+        <st-opc-server-clients [state]="state()" [gatewayDeviceId]="gatewayDeviceId()" [connectorName]="connectorName()"/>
+      }
+    }
+  }
+</div>
+
+<ng-template #connection>
+  <div class="tb-form-panel stroked" [formGroup]="form">
+    <div class="tb-form-panel-title">{{ 'gateway.local-server.server' | translate }}</div>
+    <div class="tb-form-row column-xs">
+      <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.local-server.listen-on' | translate }}">{{ 'gateway.local-server.listen-on' | translate }}</div>
+      <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+        <mat-select formControlName="bindAddress">
+          <mat-option [value]="ALL_NETWORKS">{{ 'gateway.local-server.all-networks' | translate }}</mat-option>
+          @for (network of networks(); track network.address) {
+            <mat-option [value]="network.address">{{ network.address }}{{ network.name ? ' (' + network.name + ')' : '' }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="tb-form-row column-xs">
+      <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.port' | translate }}">{{ 'gateway.port' | translate }}</div>
+      <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+        <input matInput type="number" min="1" max="65535" formControlName="port"/>
+        @if (form.controls.port.invalid) {
+          <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                    [matTooltip]="'gateway.local-server.problem-port' | translate">warning</mat-icon>
+        }
+      </mat-form-field>
+    </div>
+    @if (state()?.container || form.value.advertisedAddress) {
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.advertised' | translate }}">{{ 'gateway.local-server.advertised' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <input matInput formControlName="advertisedAddress" placeholder="192.168.1.10"/>
+        </mat-form-field>
+      </div>
+    }
+    @if (state()?.endpoints?.length) {
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.local-server.endpoints' | translate }}">
+          {{ (state().endpoints.length > 1 ? 'gateway.local-server.endpoints' : 'gateway.local-server.endpoint') | translate }}</div>
+        <st-server-addresses class="flex-1" [addresses]="state().endpoints"/>
+      </div>
+    }
+    <div class="tb-form-row column-xs">
+      <div class="fixed-title-width">{{ 'gateway.local-server.status' | translate }}</div>
+      <div class="st-srv-state st-srv-plain flex-1">
+        <span class="st-srv-dot" [class]="status().dot"></span>
+        <span [class.st-srv-error]="status().dot === 'bad'">{{ status().text }}</span>
+      </div>
+      @if (status().dot === 'good') {
+        <span class="st-srv-dim">{{ 'gateway.local-server.status-counts' | translate: { clients: state().clients?.length ?? 0, tags: state().tags ?? 0 } }}</span>
+      }
+    </div>
+    @if (state()?.container) {
+      <div class="tb-form-hint tb-primary-fill">{{ 'gateway.local-server.container' | translate: { port: form.value.port } }}</div>
+    }
+  </div>
+  <div class="tb-form-panel stroked" [formGroup]="form">
+    <div class="tb-form-panel-title">{{ 'gateway.local-server.values' | translate }}</div>
+    <div class="tb-form-row column-xs">
+      <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.offline-value' | translate }}">{{ 'gateway.local-server.offline-value' | translate }}</div>
+      <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+        <mat-select formControlName="offlineValue">
+          <mat-option value="last">{{ 'gateway.local-server.offline-last' | translate }}</mat-option>
+          <mat-option value="none">{{ 'gateway.local-server.offline-none' | translate }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+    <div class="tb-form-row column-xs">
+      <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.fastest-update' | translate }}">{{ 'gateway.local-server.fastest-update' | translate }}</div>
+      <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+        <input matInput type="number" min="50" formControlName="minSamplingIntervalMs"/>
+        @if (form.controls.minSamplingIntervalMs.invalid) {
+          <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                    [matTooltip]="'gateway.local-server.at-least' | translate: { min: 50 }">warning</mat-icon>
+        } @else {
+          <span translate class="block pr-2" matSuffix>gateway.suffix.ms</span>
+        }
+      </mat-form-field>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #security>
+  <div class="tb-form-panel stroked" [formGroup]="form">
+    <div class="tb-form-panel-title" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.encryption' | translate }}">{{ 'gateway.local-server.encryption' | translate }}</div>
+    <div class="tb-form-row">
+      <mat-slide-toggle class="mat-slide" formControlName="basic256">
+        <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.basic256' | translate }}">Basic256Sha256</mat-label>
+      </mat-slide-toggle>
+    </div>
+    <div class="tb-form-row">
+      <mat-slide-toggle class="mat-slide" formControlName="aes256">
+        <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.aes256' | translate }}">Aes256-Sha256-RsaPss</mat-label>
+      </mat-slide-toggle>
+    </div>
+    <div class="tb-form-row">
+      <mat-slide-toggle class="mat-slide" formControlName="unencrypted">
+        <mat-label>{{ 'gateway.local-server.no-encryption' | translate }}</mat-label>
+      </mat-slide-toggle>
+    </div>
+    <div class="st-srv-notice" *stExpand="form.value.unencrypted">
+      <mat-icon>warning_amber</mat-icon>
+      <span>{{ 'gateway.local-server.no-encryption-warning' | translate }}</span>
+    </div>
+  </div>
+  <div class="tb-form-panel stroked" [formGroup]="form">
+    <div class="tb-form-panel-title">{{ 'gateway.local-server.sign-in' | translate }}</div>
+    <div class="tb-form-row">
+      <mat-slide-toggle class="mat-slide" formControlName="withUser">
+        <mat-label>{{ 'gateway.local-server.with-user' | translate }}</mat-label>
+      </mat-slide-toggle>
+    </div>
+    <div class="st-srv-two" *stExpand="form.value.withUser">
+      <div class="tb-form-row column-xs">
+        <div class="tb-required st-srv-short">{{ 'gateway.local-server.user' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <input matInput formControlName="username" autocomplete="off" placeholder="{{ 'gateway.set' | translate }}"/>
+        </mat-form-field>
+      </div>
+      <div class="tb-form-row column-xs">
+        <div class="tb-required st-srv-short">{{ 'gateway.local-server.password' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <input matInput type="password" formControlName="password" autocomplete="new-password" placeholder="{{ 'gateway.set' | translate }}"/>
+          <div class="fill-height flex items-center" matSuffix>
+            <tb-toggle-password class="tb-flex align-center fill-height"/>
+          </div>
+        </mat-form-field>
+      </div>
+    </div>
+    <div class="tb-form-row">
+      <mat-slide-toggle class="mat-slide" formControlName="anonymous">
+        <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.anonymous' | translate }}">{{ 'gateway.local-server.anonymous' | translate }}</mat-label>
+      </mat-slide-toggle>
+    </div>
+  </div>
+  <div class="tb-form-panel stroked">
+    <div class="st-srv-bar">
+      <div class="tb-form-panel-title flex-1" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.certificate' | translate }}">{{ 'gateway.local-server.certificate' | translate }}</div>
+      <button mat-stroked-button color="primary" type="button" [disabled]="!state()?.certificate" (click)="downloadCertificate()">
+        <mat-icon>file_download</mat-icon>
+        {{ 'action.download' | translate }}
+      </button>
+    </div>
+    @if (state()?.certificate; as certificate) {
+      <div class="st-srv-facts">
+        <span class="st-srv-dim">{{ 'gateway.local-server.issued-to' | translate }}</span><span>{{ certificate.name }}</span>
+        <span class="st-srv-dim">{{ 'gateway.local-server.valid-until' | translate }}</span><span>{{ certificate.validTo | date: 'mediumDate' }}</span>
+      </div>
+    } @else {
+      <div class="st-srv-dim">{{ 'gateway.local-server.certificate-later' | translate }}</div>
+    }
+    @if (certificateError()) {
+      <div class="st-srv-error"><mat-icon>error_outline</mat-icon><span>{{ certificateError() }}</span></div>
+    }
+  </div>
+</ng-template>

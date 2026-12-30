@@ -17,3 +17,19 @@
 :host {
   height: 100%;
 }
+
+.st-server-notice {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--tb-notice-border);
+  border-radius: var(--st-panel-radius, 8px);
+  background: var(--tb-notice-bg);
+
+  > span {
+    flex: 1;
+    min-width: 200px;
+  }
+}

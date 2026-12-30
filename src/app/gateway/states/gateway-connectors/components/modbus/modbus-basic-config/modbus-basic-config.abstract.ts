@@ -14,16 +14,35 @@
 /// limitations under the License.
 ///
 
-import { Directive } from '@angular/core';
+import { Directive, Input, signal } from '@angular/core';
 import { FormControl, FormGroup, ValidationErrors } from '@angular/forms';
 import { isEqual } from '@core/public-api';
-import { ModbusBasicConfig } from '../../../models/public-api';
+import {
+  fromEarlierServer,
+  MODBUS_LOCAL_SERVER_VERSION,
+  ModbusBasicConfig,
+  ModbusBasicConfig_v3_5_2,
+} from '../../../models/public-api';
 import { GatewayConnectorBasicConfigDirective } from '../../../abstract/public-api';
+import { GatewayConnectorVersionMappingUtil } from '../../../utils/public-api';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 @Directive()
 export abstract class ModbusBasicConfigDirective<InputBasicConfig, OutputBasicConfig>
   extends GatewayConnectorBasicConfigDirective<InputBasicConfig, OutputBasicConfig> {
+
+  /** For the dialogs and lists that ask the gateway. */
+  @Input() gatewayDeviceId: string;
+  @Input() connectorName: string;
+  @Input() gatewayVersion: string;
+
+  readonly neededVersion = MODBUS_LOCAL_SERVER_VERSION;
+  /** The tab that is open. */
+  readonly tab = signal(0);
+  /** The connector still uses the earlier server, with fixed values. */
+  readonly earlier = signal(false);
+  /** What was taken over from it, until the connector is loaded again. */
+  readonly takenOver = signal<{ count: number; left: number } | null>(null);
 
   enableSlaveControl: FormControl<boolean> = new FormControl(false);
 
@@ -40,12 +59,14 @@ export abstract class ModbusBasicConfigDirective<InputBasicConfig, OutputBasicCo
 
   override writeValue(basicConfig: OutputBasicConfig & ModbusBasicConfig): void {
     super.writeValue(basicConfig);
+    this.earlier.set(this.usesSlave(basicConfig) && !(basicConfig as ModbusBasicConfig_v3_5_2).localServer);
+    this.takenOver.set(null);
     this.onEnableSlaveControl(basicConfig);
   }
 
   override validate(): ValidationErrors | null {
-    const { master, slave } = this.basicFormGroup.value;
-    const isEmpty = !master?.slaves?.length && (isEqual(slave, {}) || !slave);
+    const { master, slave, localServer } = this.basicFormGroup.value;
+    const isEmpty = !master?.slaves?.length && (isEqual(slave, {}) || !slave) && !localServer?.enabled;
     if (!this.basicFormGroup.valid || isEmpty) {
       return { basicFormGroup: { valid: false } };
     }
@@ -56,7 +77,30 @@ export abstract class ModbusBasicConfigDirective<InputBasicConfig, OutputBasicCo
     return this.fb.group({
       master: [],
       slave: [],
+      localServer: [],
     });
+  }
+
+  get tooOld(): boolean {
+    return !!this.gatewayVersion && GatewayConnectorVersionMappingUtil.parseVersion(this.gatewayVersion) <
+      GatewayConnectorVersionMappingUtil.parseVersion(this.neededVersion);
+  }
+
+  get showEarlier(): boolean {
+    return this.isLegacy || this.earlier() || (this.tooOld && !this.basicFormGroup.get('localServer').value);
+  }
+
+  /** Nothing is saved yet: the user looks at it first. */
+  takeOver(): void {
+    const slave = this.basicFormGroup.get('slave').value;
+    const { server, left } = fromEarlierServer(slave ?? {});
+    server.enabled = this.enableSlaveControl.value;
+    this.basicFormGroup.get('localServer').setValue(server, { emitEvent: false });
+    this.enableSlaveControl.setValue(false);
+    this.basicFormGroup.updateValueAndValidity();
+    this.basicFormGroup.markAsDirty();
+    this.earlier.set(false);
+    this.takenOver.set({ count: server.registers.length, left });
   }
 
   private updateSlaveEnabling(isEnabled: boolean): void {
@@ -68,6 +112,10 @@ export abstract class ModbusBasicConfigDirective<InputBasicConfig, OutputBasicCo
   }
 
   private onEnableSlaveControl(basicConfig: ModbusBasicConfig): void {
-    this.enableSlaveControl.setValue(!!basicConfig.slave && !isEqual(basicConfig.slave, {}));
+    this.enableSlaveControl.setValue(this.usesSlave(basicConfig));
+  }
+
+  private usesSlave({ slave }: ModbusBasicConfig): boolean {
+    return !!slave && !isEqual(slave, {});
   }
 }

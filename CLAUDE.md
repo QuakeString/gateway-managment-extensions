@@ -73,3 +73,19 @@ artifact there); SENTIENT upserts it into its resource table on start/upgrade.
 - A new connector panel passes `[liveValues]` on to its keys panel:
   `liveValuesOfDevice` when the config names the device, `liveValuesOfMapping`
   when one mapping makes many devices (the user then picks one in the toolbar).
+
+## Servers the gateway runs itself (OPC UA, Modbus)
+- `shared/components/local-server/` has what a server page needs whatever its
+  protocol: `LocalServerStore` (the server's state from the gateway's client
+  attribute, live values of the tags, both over the websocket), the picker for
+  values of all connectors (gateway RPC `gateway_latest_values`), the address
+  list, the last writes, the write method field. A page extends
+  `LocalServerDirective` (`states/gateway-connectors/abstract/`).
+- Both are a "Server" tab that edits `localServer` in the connector's
+  configuration, and need gateway 4.23.0; an older one gets a notice.
+- OPC UA: `components/opc/opc-local-server/` (`docs/OPCUA_SERVER.md` in
+  sentient-gateway-rs). The connector's own server URL is optional while only
+  this server is used.
+- Modbus: `components/modbus/modbus-local-server/` (`docs/MODBUS_SERVER.md`).
+  The earlier server (`slave`, fixed values, `modbus-slave-config`) stays for
+  connectors that use it and for older gateways; `fromEarlierServer` converts.

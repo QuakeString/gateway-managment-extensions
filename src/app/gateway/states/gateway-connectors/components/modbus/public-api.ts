@@ -27,3 +27,8 @@ export * from './modbus-master-table/modbus-master-table.component';
 export * from './modbus-value-import-dialog/modbus-value-import-dialog.component';
 export * from './modbus-slave-config/modbus-slave-config.component';
 export * from './modbus-security-config/modbus-security-config.component';
+export * from './modbus-local-server/modbus-local-server.component';
+export * from './modbus-local-server/modbus-server-map.component';
+export * from './modbus-local-server/modbus-server-add-tags-dialog.component';
+export * from './modbus-local-server/modbus-server-register-dialog.component';
+export * from './modbus-local-server/modbus-server-clients.component';

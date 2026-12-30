@@ -154,6 +154,15 @@ export class OpcServerConfigComponent implements ControlValueAccessor, Validator
     this.onTouched = fn;
   }
 
+  /** Without the URL of a server there is nothing to connect to, which is fine
+   *  for a connector that is only a server itself. */
+  setUrlOptional(optional: boolean): void {
+    const url = this.serverConfigFormGroup.get('url');
+    url.setValidators([...(optional ? [] : [Validators.required]), Validators.pattern(noLeadTrailSpacesRegex)]);
+    url.updateValueAndValidity({ emitEvent: false });
+    this.cd.markForCheck();
+  }
+
   validate(): ValidationErrors | null {
     return this.serverConfigFormGroup.valid ? null : {
       serverConfigFormGroup: { valid: false }

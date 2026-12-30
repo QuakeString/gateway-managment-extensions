@@ -14,7 +14,7 @@
 /// limitations under the License.
 ///
 
-import { ChangeDetectionStrategy, Component, forwardRef, Input, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, forwardRef, Input, signal, ViewChild } from '@angular/core';
 import { FormGroup, NG_VALIDATORS, NG_VALUE_ACCESSOR } from '@angular/forms';
 import {
   MappingType,
@@ -30,6 +30,7 @@ import {
 import {
   OpcServerConfigComponent
 } from '../opc-server-config/opc-server-config.component';
+import { OpcLocalServerComponent } from '../opc-local-server/opc-local-server.component';
 import { GatewayConnectorBasicConfigDirective } from '../../../abstract/public-api';
 
 @Component({
@@ -55,6 +56,7 @@ import { GatewayConnectorBasicConfigDirective } from '../../../abstract/public-a
     SecurityConfigComponent,
     MappingTableComponent,
     OpcServerConfigComponent,
+    OpcLocalServerComponent,
   ],
   styleUrls: ['./opc-ua-basic-config.component.scss']
 })
@@ -66,34 +68,73 @@ export class OpcUaBasicConfigComponent extends GatewayConnectorBasicConfigDirect
   // live gateway connector via the platform's two-way RPC channel.
   @Input() gatewayDeviceId: string;
   @Input() connectorName: string;
+  @Input() gatewayVersion: string;
+
+  /** The tab that is open. */
+  readonly tab = signal(0);
+  /** Only the gateway's own server is used: there is no other one to connect to. */
+  readonly urlOptional = signal(false);
 
   /** ViewChild handle so we can append discovered devices directly into
    *  the mapping form via mapping-table's own append-only API instead of
    *  clearing/repushing the whole FormControl value. */
   @ViewChild(MappingTableComponent) mappingTable?: MappingTableComponent;
 
+  @ViewChild(OpcServerConfigComponent) private serverConfig?: OpcServerConfigComponent;
+
   mappingTypes = MappingType;
   isLegacy = false;
+
+  override ngAfterViewInit(): void {
+    this.applyUrlOptional();
+    super.ngAfterViewInit();
+  }
 
   protected override initBasicFormGroup(): FormGroup {
     return this.fb.group({
       mapping: [],
       server: [],
+      localServer: [],
     });
+  }
+
+  protected override onWriteValue(config: OPCBasicConfig_v3_5_2): void {
+    super.onWriteValue(config);
+    this.updateUrlOptional(config);
   }
 
   protected override mapConfigToFormValue(config: OPCBasicConfig_v3_5_2): OPCBasicConfig_v3_5_2 {
     return {
       server: config.server ?? {} as ServerConfig,
       mapping: config.mapping ?? [],
+      localServer: config.localServer ?? null,
     };
   }
 
   protected override getMappedValue(value: OPCBasicConfig_v3_5_2): OPCBasicConfig_v3_5_2 {
+    this.updateUrlOptional(value);
     return {
       server: value.server,
       mapping: value.mapping,
+      // A connector without the server stays as it is.
+      ...(value.localServer ? { localServer: value.localServer } : {}),
     };
+  }
+
+  private updateUrlOptional({ localServer, mapping }: OPCBasicConfig_v3_5_2): void {
+    const optional = !!localServer?.enabled && !mapping?.length;
+    if (optional !== this.urlOptional()) {
+      this.urlOptional.set(optional);
+      this.applyUrlOptional();
+    }
+  }
+
+  /** Without an event: nobody changed anything. */
+  private applyUrlOptional(): void {
+    if (this.serverConfig) {
+      this.serverConfig.setUrlOptional(this.urlOptional());
+      this.basicFormGroup.get('server').updateValueAndValidity({ emitEvent: false });
+    }
   }
 
   /**

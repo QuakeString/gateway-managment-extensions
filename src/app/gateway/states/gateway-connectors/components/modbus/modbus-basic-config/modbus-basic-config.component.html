@@ -13,7 +13,7 @@
   See the License for the specific language governing permissions and
   limitations under the License.
 -->
-<mat-tab-group [formGroup]="basicFormGroup">
+<mat-tab-group [formGroup]="basicFormGroup" (selectedIndexChange)="tab.set($event)">
   <mat-tab label="{{ 'gateway.general' | translate }}">
     <ng-container [ngTemplateOutlet]="generalTabContent"></ng-container>
   </mat-tab>
@@ -22,17 +22,44 @@
                             [gatewayDeviceId]="gatewayDeviceId"
                             [connectorName]="connectorName"></tb-modbus-master-table>
   </mat-tab>
-  <mat-tab label="{{ 'gateway.server-config' | translate }}">
-    <div class="tb-form-panel no-border no-padding padding-top">
-      <div class="tb-form-hint tb-primary-fill tb-flex center">{{ 'gateway.hints.modbus-server' | translate }}</div>
-      <div class="tb-form-row">
-        <mat-slide-toggle class="mat-slide" [formControl]="enableSlaveControl">
-          <mat-label>
-            {{ 'gateway.enable' | translate }}
-          </mat-label>
-        </mat-slide-toggle>
+  <mat-tab label="{{ 'gateway.server' | translate }}">
+    @if (showEarlier) {
+      <div class="tb-form-panel no-border no-padding padding-top">
+        @if (!isLegacy) {
+          <div class="st-server-notice">
+            <mat-icon>info_outline</mat-icon>
+            @if (tooOld) {
+              <span>{{ 'gateway.local-server.modbus-needs-version' | translate: { version: neededVersion, current: gatewayVersion } }}</span>
+            } @else {
+              <span class="flex-1">{{ 'gateway.local-server.earlier' | translate }}</span>
+              <button mat-stroked-button color="primary" type="button" (click)="takeOver()">{{ 'gateway.local-server.take-over' | translate }}</button>
+            }
+          </div>
+        }
+        <div class="tb-form-row">
+          <mat-slide-toggle class="mat-slide" [formControl]="enableSlaveControl">
+            <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-server' | translate }}">
+              {{ 'gateway.enable' | translate }}
+            </mat-label>
+          </mat-slide-toggle>
+        </div>
       </div>
-    </div>
-    <tb-modbus-slave-config formControlName="slave"></tb-modbus-slave-config>
+      <tb-modbus-slave-config formControlName="slave"></tb-modbus-slave-config>
+    } @else {
+      @if (takenOver(); as taken) {
+        <div class="tb-form-panel no-border no-padding padding-top">
+          <div class="st-server-notice">
+            <mat-icon>info_outline</mat-icon>
+            <span class="flex-1">{{ (taken.left ? 'gateway.local-server.taken-over-left' : 'gateway.local-server.taken-over') | translate: taken }}</span>
+            <button mat-icon-button type="button" (click)="takenOver.set(null)" [attr.aria-label]="'action.close' | translate"><mat-icon>close</mat-icon></button>
+          </div>
+        </div>
+      }
+      <st-modbus-local-server formControlName="localServer"
+                              [gatewayDeviceId]="gatewayDeviceId"
+                              [connectorName]="connectorName"
+                              [gatewayVersion]="gatewayVersion"
+                              [active]="tab() === 2"/>
+    }
   </mat-tab>
 </mat-tab-group>

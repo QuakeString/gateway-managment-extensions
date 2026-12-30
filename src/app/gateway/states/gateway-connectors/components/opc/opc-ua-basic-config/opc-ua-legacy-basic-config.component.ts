@@ -14,7 +14,7 @@
 /// limitations under the License.
 ///
 
-import { ChangeDetectionStrategy, Component, forwardRef, Input, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, forwardRef, Input, signal, ViewChild } from '@angular/core';
 import { FormGroup, NG_VALIDATORS, NG_VALUE_ACCESSOR } from '@angular/forms';
 import {
   DeviceConnectorMapping,
@@ -28,6 +28,7 @@ import { CommonModule } from '@angular/common';
 import { coerceBoolean, SharedModule } from '@shared/public-api';
 import { MappingTableComponent } from '../../mapping-table/mapping-table.component';
 import { OpcServerConfigComponent } from '../opc-server-config/opc-server-config.component';
+import { OpcLocalServerComponent } from '../opc-local-server/opc-local-server.component';
 import { GatewayConnectorBasicConfigDirective } from '../../../abstract/public-api';
 import { OpcVersionMappingUtil } from '../../../utils/public-api';
 
@@ -53,6 +54,7 @@ import { OpcVersionMappingUtil } from '../../../utils/public-api';
     SharedModule,
     MappingTableComponent,
     OpcServerConfigComponent,
+    OpcLocalServerComponent,
   ],
   styleUrls: ['./opc-ua-basic-config.component.scss']
 })
@@ -63,6 +65,11 @@ export class OpcUaLegacyBasicConfigComponent extends GatewayConnectorBasicConfig
   @Input() @coerceBoolean() withReportStrategy = true;
   @Input() gatewayDeviceId: string;
   @Input() connectorName: string;
+
+  // For the template it shares with the current version's component.
+  readonly gatewayVersion: string;
+  readonly tab = signal(0);
+  readonly urlOptional = signal(false);
 
   mappingTypes = MappingType;
   isLegacy = true;
