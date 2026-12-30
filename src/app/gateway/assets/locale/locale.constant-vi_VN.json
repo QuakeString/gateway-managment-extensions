@@ -525,7 +525,7 @@
       "hint": {
         "modbus-response-reading": "Phản hồi RPC sẽ trả về tất cả giá trị đọc được từ mọi thiết bị được kết nối khi chọn các hàm đọc.",
         "modbus-writing-functions": "RPC sẽ ghi giá trị đã điền vào tất cả thiết bị được kết nối khi chọn các hàm ghi.",
-        "opc-method": "Tên phương thức đã điền là phương thức OPC-UA sẽ được xử lý ở phía máy chủ (hãy đảm bảo node của bạn có phương thức được yêu cầu)."
+        "opc-method": "Tên phương thức đã điền là phương thức OPC UA sẽ được xử lý ở phía máy chủ (hãy đảm bảo node của bạn có phương thức được yêu cầu)."
       },
       "security-name": "Tên bảo mật",
       "value": "Giá trị",
@@ -914,14 +914,14 @@
       "memory": "Dữ liệu của bạn sẽ được lưu trong hàng đợi in-memory, đây là cách nhanh nhất nhưng không đảm bảo tính bền vững.",
       "file": "Dữ liệu của bạn sẽ được lưu trong các tệp riêng biệt và sẽ được lưu lại ngay cả sau khi khởi động lại gateway.",
       "sqlite": "Dữ liệu của bạn sẽ được lưu trong cơ sở dữ liệu dựa trên tệp. Và sẽ được lưu lại ngay cả sau khi khởi động lại gateway.",
-      "opc-timeout": "Thời gian chờ tính bằng mili giây để kết nối tới máy chủ OPC-UA.",
+      "opc-timeout": "Thời gian chờ tính bằng mili giây để kết nối tới máy chủ OPC UA.",
       "security-policy": "Chính sách bảo mật xác định các cơ chế bảo mật sẽ được áp dụng.",
       "install-cmd": "Các gói sẽ được cài đặt để thực thi lệnh.",
       "scan-period": "Chu kỳ tính bằng mili giây để quét lại máy chủ.",
-      "sub-check-period": "Chu kỳ để kiểm tra các đăng ký trong máy chủ OPC-UA.",
-      "enable-subscription": "Nếu đúng - gateway sẽ đăng ký các nút quan tâm và chờ cập nhật dữ liệu, nếu sai - gateway sẽ quét lại máy chủ OPC-UA mỗi scanPeriodInMillis.",
+      "sub-check-period": "Chu kỳ để kiểm tra các đăng ký trong máy chủ OPC UA.",
+      "enable-subscription": "Nếu đúng - gateway sẽ đăng ký các nút quan tâm và chờ cập nhật dữ liệu, nếu sai - gateway sẽ quét lại máy chủ OPC UA mỗi scanPeriodInMillis.",
       "show-map": "Hiển thị các nút khi quét.",
-      "method-name": "Tên của phương thức trên máy chủ OPC-UA.",
+      "method-name": "Tên của phương thức trên máy chủ OPC UA.",
       "arguments": "Các đối số cho phương thức (sẽ bị ghi đè bởi các đối số từ yêu cầu RPC).",
       "min-pack-size-to-send": "Kích thước gói tối thiểu để gửi.",
       "max-payload-size-bytes": "Kích thước gói tối đa tính bằng byte",

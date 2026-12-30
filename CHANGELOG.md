@@ -16,10 +16,11 @@ Sentient Gateway new enough to support them (named in the entry).
 - OPC UA and Modbus connectors: the tab with the servers the gateway reads from
   is now called **Client**, next to **Server**. The texts of both connectors use
   the standard OPC UA and Modbus terms (for example **Minimum sampling
-  interval**, **Security policy**, **Authentication**, **Byte order**).
+  interval**, **Security policy**, **Authentication**, **Byte order**). The name
+  is written **OPC UA** everywhere, not OPCUA or OPC-UA.
 
 ### Fixed
-- **Discover OPC-UA server**: the endpoint rows fit the window; the address has
+- **Discover OPC UA server**: the endpoint rows fit the window; the address has
   its own line. When a server's data cannot be shown, the window says why: it
   needs a login, or it has to trust the gateway's certificate first (the second
   needs the gateway release after 4.23.0).

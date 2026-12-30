@@ -87,7 +87,7 @@ export enum ConnectorType {
 
 export const GatewayConnectorDefaultTypesTranslatesMap = new Map<ConnectorType, string>([
   [ConnectorType.MODBUS, 'MODBUS'],
-  [ConnectorType.OPCUA, 'OPCUA'],
+  [ConnectorType.OPCUA, 'OPC UA'],
   [ConnectorType.S7, 'SIEMENS S7'],
   [ConnectorType.ADS, 'BECKHOFF ADS'],
   [ConnectorType.ETHERCAT, 'EtherCAT'],

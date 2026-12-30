@@ -255,7 +255,7 @@ export class OpcUaNodeBrowserDialogComponent {
     }).catch(err => {
       this.loading = false;
       this.refreshing = false;
-      this.loadError = err?.message || 'Failed to browse the OPC-UA server.';
+      this.loadError = err?.message || 'Failed to browse the OPC UA server.';
       this.cd.markForCheck();
     });
   }
