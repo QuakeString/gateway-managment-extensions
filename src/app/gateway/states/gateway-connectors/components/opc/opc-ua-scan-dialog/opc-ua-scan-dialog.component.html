@@ -183,11 +183,14 @@
                  [class.endpoint-row-selected]="i === srv.selectedEndpointIndex"
                  (click)="pickEndpoint(i)">
               <mat-icon class="endpoint-radio">{{ i === srv.selectedEndpointIndex ? 'radio_button_checked' : 'radio_button_unchecked' }}</mat-icon>
-              <span class="policy-badge">{{ shortPolicy(ep.securityPolicyUri) }}</span>
-              <span class="mode-badge">{{ ep.securityMode }}</span>
-              <span *ngIf="ep.securityLevel" class="level-badge">lvl {{ ep.securityLevel }}</span>
-              <span class="flex-1"></span>
-              <span class="mono endpoint-url">{{ ep.endpointUrl }}</span>
+              <div class="endpoint-main">
+                <div class="endpoint-badges">
+                  <span class="policy-badge">{{ shortPolicy(ep.securityPolicyUri) }}</span>
+                  <span class="mode-badge">{{ ep.securityMode }}</span>
+                  <span *ngIf="ep.securityLevel" class="level-badge">{{ 'gateway.opc-scan.security-level' | translate: { level: ep.securityLevel } }}</span>
+                </div>
+                <span class="mono endpoint-url">{{ ep.endpointUrl }}</span>
+              </div>
             </div>
           </div>
 
@@ -203,7 +206,13 @@
 
             <div *ngIf="srv.objects.length === 0" class="panel-empty">
               <mat-icon>info</mat-icon>
-              <span>No Object nodes found under /Objects (or anonymous browse was rejected).</span>
+              @if (needsLogin(srv)) {
+                <span>{{ 'gateway.opc-scan.needs-login' | translate }}</span>
+              } @else if (srv.objectsError) {
+                <span>{{ 'gateway.opc-scan.objects-error' | translate: { error: srv.objectsError } }}</span>
+              } @else {
+                <span>{{ 'gateway.opc-scan.no-objects' | translate }}</span>
+              }
             </div>
 
             <div *ngIf="srv.objects.length > 0" class="node-search">

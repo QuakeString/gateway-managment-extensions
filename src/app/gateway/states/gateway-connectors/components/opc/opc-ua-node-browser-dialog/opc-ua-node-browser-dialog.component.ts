@@ -706,7 +706,6 @@ export class OpcUaNodeBrowserDialogComponent {
           if (body?.success === false || rawErr) {
             const routingIssue = !rawErr
               || rawErr.toLowerCase().includes('not found')
-              || rawErr.toLowerCase().includes('not connected')
               || rawErr.toLowerCase().includes('disabled')
               || rawErr.toLowerCase().includes('unreachable')
               || body?.code === 404;

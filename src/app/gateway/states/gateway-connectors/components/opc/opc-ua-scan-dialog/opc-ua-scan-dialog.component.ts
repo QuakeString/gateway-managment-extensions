@@ -65,7 +65,24 @@ interface ScanServer {
   objects: OpcUaTreeNode[];
   origin: 'probe' | 'scan';
   selectedEndpointIndex: number;
+  /** Why the gateway could not read the server's objects. */
+  objectsError?: string;
   warnings?: string[];
+}
+
+/** A server that also answers without a path lists every endpoint twice; the
+ *  one with the path is enough here. */
+function withoutShortAddresses(endpoints: Endpoint[]): Endpoint[] {
+  const parts = (endpoint: Endpoint) => /^(\w[\w.+-]*:\/\/[^/]*)\/?(.*)$/.exec(endpoint.endpointUrl || '') ?? ['', '', ''];
+  return endpoints.filter(endpoint => {
+    const [, host, path] = parts(endpoint);
+    return path || !endpoints.some(other => {
+      const [, otherHost, otherPath] = parts(other);
+      return otherPath && otherHost === host
+        && other.securityPolicyUri === endpoint.securityPolicyUri
+        && other.securityMode === endpoint.securityMode;
+    });
+  });
 }
 
 export interface OpcUaScanDialogData {
@@ -232,7 +249,6 @@ export class OpcUaScanDialogComponent implements OnDestroy {
     const lower = raw.toLowerCase();
     const routingIssue = !raw
       || lower.includes('not found')
-      || lower.includes('not connected')
       || lower.includes('disabled')
       || lower.includes('unreachable')
       || body?.code === 404;
@@ -364,7 +380,7 @@ export class OpcUaScanDialogComponent implements OnDestroy {
       if (!id) continue;
 
       const endpoints: Endpoint[] = (s.endpoints || []).length
-        ? s.endpoints
+        ? withoutShortAddresses(s.endpoints)
         : (s.endpointUrl ? [{
             endpointUrl: s.endpointUrl,
             securityPolicyUri: s.securityPolicyUri || '',
@@ -384,6 +400,7 @@ export class OpcUaScanDialogComponent implements OnDestroy {
         existing.applicationName = s.applicationName || existing.applicationName;
         existing.productUri = s.productUri || existing.productUri;
         existing.objects = this.mergeObjects(existing.objects, s.objects || []);
+        existing.objectsError = s.objectsError;
       } else {
         this.servers.push({
           id,
@@ -396,6 +413,7 @@ export class OpcUaScanDialogComponent implements OnDestroy {
           discoveryUrls: s.discoveryUrls || [],
           endpoints,
           objects: toTreeNodes(s.objects || []),
+          objectsError: s.objectsError,
           origin,
           selectedEndpointIndex: 0,
         });
@@ -407,6 +425,13 @@ export class OpcUaScanDialogComponent implements OnDestroy {
   private mergeObjects(existing: OpcUaTreeNode[], incoming: BrowsedNode[]): OpcUaTreeNode[] {
     const known = new Set(existing.map(o => o.nodeId));
     return [...existing, ...toTreeNodes(incoming.filter(o => !known.has(o.nodeId)))];
+  }
+
+  /** No endpoint lets a client in without a login, so the gateway cannot
+   *  show the server's data here. */
+  needsLogin(server: ScanServer): boolean {
+    const types = server.endpoints.map(endpoint => endpoint.userTokenTypes ?? []);
+    return types.some(list => list.length) && !types.some(list => list.includes('Anonymous'));
   }
 
   selectServer(server: ScanServer): void {

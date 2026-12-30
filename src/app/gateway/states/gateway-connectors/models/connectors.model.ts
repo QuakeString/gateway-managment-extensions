@@ -196,14 +196,18 @@ export enum SecurityPolicy {
   NONE = 'None',
   BASIC128 = 'Basic128Rsa15',
   BASIC256 = 'Basic256',
-  BASIC256SHA = 'Basic256Sha256'
+  BASIC256SHA = 'Basic256Sha256',
+  AES128SHA256 = 'Aes128_Sha256_RsaOaep',
+  AES256SHA256 = 'Aes256_Sha256_RsaPss'
 }
 
 export const SecurityPolicyTypes = [
   { value: SecurityPolicy.NONE, name: 'None' },
   { value: SecurityPolicy.BASIC128, name: 'Basic128RSA15' },
   { value: SecurityPolicy.BASIC256, name: 'Basic256' },
-  { value: SecurityPolicy.BASIC256SHA, name: 'Basic256SHA256' }
+  { value: SecurityPolicy.BASIC256SHA, name: 'Basic256SHA256' },
+  { value: SecurityPolicy.AES128SHA256, name: 'Aes128-Sha256-RsaOaep' },
+  { value: SecurityPolicy.AES256SHA256, name: 'Aes256-Sha256-RsaPss' }
 ];
 
 export const SecurityTypeTranslationsMap = new Map<SecurityType, string>(

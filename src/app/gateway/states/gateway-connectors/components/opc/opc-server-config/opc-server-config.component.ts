@@ -204,7 +204,7 @@ export class OpcServerConfigComponent implements ControlValueAccessor, Validator
       // panel class flips the dialog to 100vw/100vh on mobile via
       // Sentient's global styles — mobile media query in the dialog's
       // own SCSS handles layout reflow (split becomes rows, etc.).
-      width: '900px',
+      width: '960px',
       maxWidth: '92vw',
       height: 'auto',
       maxHeight: '85vh',

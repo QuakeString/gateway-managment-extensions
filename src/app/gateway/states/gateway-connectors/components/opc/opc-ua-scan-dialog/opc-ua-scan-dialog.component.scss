@@ -526,7 +526,7 @@
 
 .endpoint-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   padding: 4px 6px;
   border-radius: 4px;
@@ -538,7 +538,28 @@
 
 .endpoint-row-selected { background: rgba(38, 166, 154, 0.12); }
 
+/* The address has its own line: beside the badges it ran out of the panel. */
+.endpoint-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.endpoint-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+
+  > span {
+    white-space: nowrap;
+    line-height: 18px;
+  }
+}
+
 .endpoint-radio {
+  flex-shrink: 0;
   font-size: 18px;
   width: 18px;
   height: 18px;
@@ -547,6 +568,8 @@
 
 .endpoint-url {
   font-size: 11px;
+  line-height: 16px;
+  overflow-wrap: anywhere;
   opacity: 0.75;
 }
 
