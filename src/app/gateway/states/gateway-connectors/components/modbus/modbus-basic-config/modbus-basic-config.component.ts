@@ -14,7 +14,7 @@
 /// limitations under the License.
 ///
 
-import { ChangeDetectionStrategy, Component, forwardRef, Input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, forwardRef } from '@angular/core';
 import { NG_VALIDATORS, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { EllipsisChipListDirective } from '../../../../../shared/directives/public-api';
 import {
@@ -25,6 +25,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { SharedModule } from '@shared/public-api';
 import { ModbusSlaveConfigComponent } from '../modbus-slave-config/modbus-slave-config.component';
+import { ModbusLocalServerComponent } from '../modbus-local-server/modbus-local-server.component';
 import { ModbusMasterTableComponent } from '../modbus-master-table/modbus-master-table.component';
 import {
   ModbusBasicConfigDirective
@@ -53,6 +54,7 @@ import {
     ModbusSlaveConfigComponent,
     ModbusMasterTableComponent,
     EllipsisChipListDirective,
+    ModbusLocalServerComponent,
   ],
   styleUrls: ['./modbus-basic-config.component.scss'],
 })
@@ -60,14 +62,11 @@ export class ModbusBasicConfigComponent extends ModbusBasicConfigDirective<Modbu
 
   isLegacy = false;
 
-  /** For the slave dialog's order detection, which asks the gateway. */
-  @Input() gatewayDeviceId: string;
-  @Input() connectorName: string;
-
-  protected override mapConfigToFormValue({ master, slave }: ModbusBasicConfig_v3_5_2): ModbusBasicConfig_v3_5_2 {
+  protected override mapConfigToFormValue({ master, slave, localServer }: ModbusBasicConfig_v3_5_2): ModbusBasicConfig_v3_5_2 {
     return {
       master: master?.slaves ? master : { slaves: [] } as ModbusMasterConfig,
       slave: slave ?? {} as ModbusSlave,
+      localServer: localServer ?? null,
     };
   }
 
@@ -75,6 +74,8 @@ export class ModbusBasicConfigComponent extends ModbusBasicConfigDirective<Modbu
     return {
       master: value.master,
       slave: value.slave,
+      // A connector without the server stays as it is.
+      ...(value.localServer ? { localServer: value.localServer } : {}),
     };
   }
 }

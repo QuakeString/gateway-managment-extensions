@@ -14,18 +14,15 @@
 /// limitations under the License.
 ///
 
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { AbstractControl, FormBuilder, ValidationErrors, Validators } from '@angular/forms';
 import { Router } from '@angular/router';
 import { Store } from '@ngrx/store';
 import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
-import { of } from 'rxjs';
-import { catchError, map, switchMap } from 'rxjs/operators';
-import { AppState, AttributeService, DeviceService } from '@core/public-api';
-import { AttributeScope, DialogComponent, EntityType, SharedModule } from '@shared/public-api';
-import { gatewayCall, GatewayDeviceInfo, writeMethodsOf } from '../../../../../shared/public-api';
-import { searchFilter } from '../../../../../shared/models/fuzzy-search';
+import { AppState } from '@core/public-api';
+import { DialogComponent, SharedModule } from '@shared/public-api';
+import { WriteMethodFieldComponent } from '../../../../../shared/public-api';
 import { isNumericType, OPC_SERVER_DATA_TYPES, OpcServerTag, opcTagName, opcTagNodeId } from '../../../models/public-api';
 
 export interface OpcServerTagDialogData {
@@ -37,10 +34,10 @@ export interface OpcServerTagDialogData {
 @Component({
   selector: 'st-opc-server-tag-dialog',
   templateUrl: './opc-server-tag-dialog.component.html',
-  styleUrls: ['../../../../../shared/components/local-server/local-server.scss', './opc-server-dialogs.scss'],
+  styleUrls: ['../../../../../shared/components/local-server/local-server.scss', '../../../../../shared/components/local-server/local-server-dialog.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [SharedModule],
+  imports: [SharedModule, WriteMethodFieldComponent],
 })
 export class OpcServerTagDialogComponent extends DialogComponent<OpcServerTagDialogComponent, OpcServerTag> {
 
@@ -68,19 +65,11 @@ export class OpcServerTagDialogComponent extends DialogComponent<OpcServerTagDia
   readonly writable = computed(() => this.value().access === 'readWrite');
   readonly numeric = computed(() => isNumericType(this.value().dataType));
 
-  /** The write methods the device's connector has. */
-  private readonly methods = signal<string[]>([]);
-  readonly methodOptions = computed(() => {
-    const typed = (this.value().writeMethod ?? '').trim();
-    return !typed || this.methods().includes(typed) ? this.methods() : searchFilter(this.methods(), typed, m => [m]);
-  });
-
   constructor(protected store: Store<AppState>, protected router: Router,
               public dialogRef: MatDialogRef<OpcServerTagDialogComponent, OpcServerTag>) {
     super(store, router, dialogRef);
     this.form.valueChanges.pipe(takeUntilDestroyed()).subscribe(() => this.enableFields());
     this.enableFields();
-    this.findMethods();
   }
 
   cancel(): void {
@@ -118,24 +107,5 @@ export class OpcServerTagDialogComponent extends DialogComponent<OpcServerTagDia
     enable(writeMethod, writable);
     enable(min, writable && isNumericType(dataType.value));
     enable(max, writable && isNumericType(dataType.value));
-  }
-
-  /** From the configuration of the connector that reads the device. */
-  private findMethods(): void {
-    const { gatewayDeviceId, tag } = this.data;
-    const attributes = inject(AttributeService);
-    gatewayCall<{ devices: GatewayDeviceInfo[] }>(inject(DeviceService), gatewayDeviceId, 'gateway_latest_values').pipe(
-      map(({ devices }) => devices?.find(d => d.name === tag.device)?.connector),
-      switchMap(connector => connector
-        ? attributes.getEntityAttributes({ entityType: EntityType.DEVICE, id: gatewayDeviceId }, AttributeScope.SHARED_SCOPE,
-          [connector], { ignoreErrors: true, ignoreLoading: true })
-        : of([])),
-      map(([found]) => {
-        const config = typeof found?.value === 'string' ? JSON.parse(found.value) : found?.value;
-        return writeMethodsOf(config?.configurationJson, tag.device);
-      }),
-      catchError(() => of([])),
-      takeUntilDestroyed()
-    ).subscribe(methods => this.methods.set(methods));
   }
 }

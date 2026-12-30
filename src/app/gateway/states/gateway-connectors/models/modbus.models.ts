@@ -15,6 +15,7 @@
 ///
 import { ModbusDataType, ReportStrategyConfig } from '../../../shared/models/public-api';
 import { ValueTypeData } from '@shared/public-api';
+import { ModbusLocalServer } from './modbus-local-server.models';
 
 export enum ModbusProtocolType {
   TCP = 'tcp',
@@ -146,7 +147,9 @@ export type ModbusBasicConfig = ModbusBasicConfig_v3_5_2 | ModbusLegacyBasicConf
 
 export interface ModbusBasicConfig_v3_5_2 {
   master: ModbusMasterConfig;
+  /** The earlier server, with fixed values. */
   slave: ModbusSlave;
+  localServer?: ModbusLocalServer;
 }
 
 export interface ModbusLegacyBasicConfig {

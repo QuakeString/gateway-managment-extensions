@@ -1,0 +1,311 @@
+<!--
+  Copyright © 2016-2026 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="tb-form-panel no-border no-padding padding-top">
+  @if (tooOld()) {
+    <div class="st-srv-notice">
+      <mat-icon>info_outline</mat-icon>
+      <span>{{ 'gateway.local-server.modbus-needs-version' | translate: { version: neededVersion, current: gatewayVersion() } }}</span>
+    </div>
+  }
+  <div class="tb-form-row st-srv-top">
+    <mat-slide-toggle class="mat-slide" [checked]="enabled()" [disabled]="tooOld() && !enabled()" (change)="toggle($event.checked)">
+      <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.enable' | translate }}">{{ 'gateway.local-server.enable' | translate }}</mat-label>
+    </mat-slide-toggle>
+    <span class="flex-1"></span>
+    @if (enabled()) {
+      <tb-toggle-select [ngModel]="section()" (ngModelChange)="section.set($event)" appearance="fill">
+        <tb-toggle-option value="connection">{{ 'gateway.local-server.connection' | translate }}</tb-toggle-option>
+        <tb-toggle-option value="map">{{ 'gateway.local-server.register-map' | translate }}</tb-toggle-option>
+        <tb-toggle-option value="clients">{{ 'gateway.local-server.clients' | translate }}</tb-toggle-option>
+      </tb-toggle-select>
+    }
+  </div>
+
+  <div class="st-srv-notice" *stExpand="problem()">
+    <mat-icon>warning_amber</mat-icon>
+    <span class="flex-1">{{ problem()?.text ?? 'gateway.local-server.problem-connection' | translate }}</span>
+    @if (problem() && problem().section !== section()) {
+      <button mat-button color="primary" type="button" (click)="section.set(problem().section)">{{ 'gateway.local-server.' + problem().section | translate }}</button>
+    }
+  </div>
+
+  @if (!enabled()) {
+    <div class="st-srv-off st-srv-dim">{{ 'gateway.local-server.off' | translate }}</div>
+  } @else {
+    @switch (section()) {
+      @case ('connection') { <ng-container [ngTemplateOutlet]="connection"/> }
+      @case ('map') {
+        <st-modbus-server-map [registers]="registers()" [store]="store" [gatewayDeviceId]="gatewayDeviceId()"
+                              [connectorName]="connectorName()" (registersChange)="registersChanged($event)"/>
+      }
+      @case ('clients') { <st-modbus-server-clients [state]="state()"/> }
+    }
+  }
+</div>
+
+<ng-template #warning let-text>
+  <mat-icon class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+            [matTooltip]="'gateway.local-server.' + text | translate">warning</mat-icon>
+</ng-template>
+
+<ng-template #connection>
+  <div class="tb-form-panel stroked" [formGroup]="form">
+    <div class="tb-form-panel-title">{{ 'gateway.local-server.server' | translate }}</div>
+    <div class="tb-form-row space-between">
+      <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.type' | translate }}">{{ 'gateway.local-server.type' | translate }}</div>
+      <tb-toggle-select formControlName="type" appearance="fill">
+        <tb-toggle-option value="tcp">TCP</tb-toggle-option>
+        <tb-toggle-option value="udp">UDP</tb-toggle-option>
+        <tb-toggle-option value="serial">{{ 'gateway.local-server.serial' | translate }}</tb-toggle-option>
+      </tb-toggle-select>
+    </div>
+    @if (form.value.type === 'serial') {
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width tb-required">{{ 'gateway.port' | translate }}</div>
+        <st-serial-port-field class="tb-flex" [control]="form.controls.serialPort" [gatewayDeviceId]="gatewayDeviceId()"/>
+      </div>
+      <div class="st-srv-two">
+        <div class="tb-form-row column-xs">
+          <div class="st-srv-short">{{ 'gateway.baudrate' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <mat-select formControlName="baudrate">
+              @for (rate of baudrates; track rate) { <mat-option [value]="rate">{{ rate }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row column-xs">
+          <div class="st-srv-short">{{ 'gateway.parity' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <mat-select formControlName="parity">
+              @for (parity of parities; track parity[0]) { <mat-option [value]="parity[0]">{{ parity[1] }}</mat-option> }
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row column-xs">
+          <div class="st-srv-short">{{ 'gateway.stopbits' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <mat-select formControlName="stopbits">
+              <mat-option [value]="1">1</mat-option>
+              <mat-option [value]="2">2</mat-option>
+            </mat-select>
+          </mat-form-field>
+        </div>
+        <ng-container [ngTemplateOutlet]="unitId"/>
+      </div>
+    } @else {
+      <div class="tb-form-row column-xs">
+        <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.local-server.listen-on' | translate }}">{{ 'gateway.local-server.listen-on' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <mat-select formControlName="bindAddress">
+            <mat-option [value]="ALL_NETWORKS">{{ 'gateway.local-server.all-networks' | translate }}</mat-option>
+            @for (network of networks(); track network.address) {
+              <mat-option [value]="network.address">{{ network.address }}{{ network.name ? ' (' + network.name + ')' : '' }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="st-srv-two">
+        <div class="tb-form-row column-xs">
+          <div class="st-srv-short tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.port' | translate }}">{{ 'gateway.port' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput type="number" min="1" max="65535" formControlName="port"/>
+            @if (form.controls.port.invalid) {
+              <ng-container matSuffix [ngTemplateOutlet]="warning" [ngTemplateOutletContext]="{ $implicit: 'problem-port' }"/>
+            }
+          </mat-form-field>
+        </div>
+        <ng-container [ngTemplateOutlet]="unitId"/>
+      </div>
+      @if (state()?.endpoints?.length) {
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.local-server.endpoints' | translate }}">
+            {{ (state().endpoints.length > 1 ? 'gateway.local-server.server-addresses' : 'gateway.local-server.server-address') | translate }}</div>
+          <st-server-addresses class="flex-1" [addresses]="state().endpoints"/>
+        </div>
+      }
+    }
+    <div class="tb-form-row column-xs">
+      <div class="fixed-title-width">{{ 'gateway.local-server.status' | translate }}</div>
+      <div class="st-srv-state st-srv-plain flex-1">
+        <span class="st-srv-dot" [class]="status().dot"></span>
+        <span [class.st-srv-error]="status().dot === 'bad'">{{ status().text }}</span>
+      </div>
+      @if (status().dot === 'good') {
+        <span class="st-srv-dim">{{ 'gateway.local-server.status-counts' | translate: { clients: state().clients?.length ?? 0, tags: state().tags ?? 0 } }}</span>
+      }
+    </div>
+    @if (state()?.container && form.value.type !== 'serial') {
+      <div class="tb-form-hint tb-primary-fill">{{ 'gateway.local-server.container' | translate: { port: form.value.port } }}</div>
+    }
+  </div>
+
+  <div class="tb-form-panel stroked" [formGroup]="form">
+    <div class="tb-form-panel-title">{{ 'gateway.local-server.number-format' | translate }}</div>
+    <div class="tb-form-row column-xs">
+      <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.byte-order' | translate }}">{{ 'gateway.local-server.byte-order' | translate }}</div>
+      <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+        <mat-select formControlName="byteOrder">
+          @for (order of byteOrders; track order) {
+            <mat-option [value]="order">{{ 'gateway.local-server.order-' + order | translate }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+    </div>
+  </div>
+
+  <div class="tb-form-panel stroked" [formGroup]="form">
+    <div class="tb-form-panel-title" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.offline' | translate }}">{{ 'gateway.local-server.offline-value' | translate }}</div>
+    <div class="tb-form-row column-xs">
+      <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.response' | translate }}">{{ 'gateway.local-server.response' | translate }}</div>
+      <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+        <mat-select formControlName="offlineResponse">
+          <mat-option value="error">{{ 'gateway.local-server.response-error' | translate }}</mat-option>
+          <mat-option value="last">{{ 'gateway.local-server.last-value' | translate }}</mat-option>
+          <mat-option value="fixed">{{ 'gateway.local-server.fixed-value' | translate }}</mat-option>
+        </mat-select>
+      </mat-form-field>
+      @if (form.value.offlineResponse === 'fixed') {
+        <mat-form-field class="no-gap st-srv-number" appearance="outline" subscriptSizing="dynamic">
+          <input matInput type="number" formControlName="offlineValue" [attr.aria-label]="'gateway.local-server.fixed-value' | translate"/>
+        </mat-form-field>
+      }
+    </div>
+    <div class="tb-form-row">
+      <mat-slide-toggle class="mat-slide" [checked]="statusBits()" (change)="setStatusBits($event.checked)">
+        <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.status-bits' | translate }}">{{ 'gateway.local-server.status-bits' | translate }}</mat-label>
+      </mat-slide-toggle>
+    </div>
+  </div>
+
+  @if (form.value.type !== 'serial') {
+    <div class="tb-form-panel stroked" [formGroup]="form">
+      <div class="tb-form-panel-title">{{ 'gateway.local-server.access' | translate }}</div>
+      <div class="tb-form-row">
+        <mat-slide-toggle class="mat-slide" formControlName="restrictClients">
+          <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.restrict' | translate }}">{{ 'gateway.local-server.restrict' | translate }}</mat-label>
+        </mat-slide-toggle>
+      </div>
+      <div class="tb-form-row column-xs st-srv-clients" *stExpand="form.value.restrictClients">
+        <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.allowed' | translate }}">{{ 'gateway.local-server.allowed-clients' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap tb-chips" appearance="outline" subscriptSizing="dynamic">
+          <mat-chip-grid #chips>
+            @for (address of allowed(); track address) {
+              <mat-chip-row (removed)="removeClient(address)">{{ address }}<mat-icon matChipRemove>close</mat-icon></mat-chip-row>
+            }
+            <input [matChipInputFor]="chips" matChipInputAddOnBlur [matChipInputSeparatorKeyCodes]="[13, 188, 186, 32]"
+                   [placeholder]="'gateway.local-server.add-address' | translate" (input)="allowedError.set(false)"
+                   (matChipInputTokenEnd)="addClient($event)"/>
+          </mat-chip-grid>
+          @if (allowedError()) {
+            <ng-container matSuffix [ngTemplateOutlet]="warning" [ngTemplateOutletContext]="{ $implicit: 'address-invalid' }"/>
+          }
+        </mat-form-field>
+      </div>
+      <div class="st-srv-notice" *stExpand="openToWrite()">
+        <mat-icon>warning_amber</mat-icon>
+        <span>{{ 'gateway.local-server.open-to-write' | translate }}</span>
+      </div>
+    </div>
+  }
+
+  <div class="tb-form-panel stroked tb-slide-toggle" [formGroup]="form">
+    <mat-expansion-panel class="tb-settings">
+      <mat-expansion-panel-header>
+        <mat-panel-title>
+          <div class="tb-form-panel-title">{{ 'gateway.advanced' | translate }}</div>
+        </mat-panel-title>
+      </mat-expansion-panel-header>
+      <div class="tb-form-panel no-border no-padding padding-top">
+        @if (form.value.type === 'tcp') {
+          <div class="tb-form-row">
+            <mat-slide-toggle class="mat-slide" formControlName="tls">
+              <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.tls' | translate }}">{{ 'gateway.local-server.tls' | translate }}</mat-label>
+            </mat-slide-toggle>
+          </div>
+          <div class="st-srv-group" *stExpand="form.value.tls">
+            @for (file of certificateFiles; track file) {
+              <div class="tb-form-row column-xs">
+                <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.' + file | translate }}">{{ 'gateway.local-server.' + file | translate }}</div>
+                <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+                  <input matInput [formControlName]="file" [placeholder]="'gateway.local-server.' + (file === 'cafile' ? 'any-client' : 'own-certificate') | translate"/>
+                  @if (form.hasError('certificate') && file !== 'cafile' && !form.value[file]) {
+                    <ng-container matSuffix [ngTemplateOutlet]="warning" [ngTemplateOutletContext]="{ $implicit: 'certificate-pair' }"/>
+                  }
+                </mat-form-field>
+              </div>
+            }
+            <div class="st-srv-bar">
+              @if (certificateError()) {
+                <div class="st-srv-error"><mat-icon>error_outline</mat-icon><span>{{ certificateError() }}</span></div>
+              }
+              <span class="flex-1"></span>
+              <button mat-stroked-button color="primary" type="button" [disabled]="!state()?.running" (click)="downloadCertificate()">
+                <mat-icon>file_download</mat-icon>
+                {{ 'gateway.local-server.certificate' | translate }}
+              </button>
+            </div>
+          </div>
+        }
+        <div class="st-srv-two">
+          <div class="tb-form-row column-xs">
+            <div class="st-srv-short" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.identity' | translate }}">{{ 'gateway.local-server.vendor' | translate }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <input matInput formControlName="vendor" maxlength="40"/>
+            </mat-form-field>
+          </div>
+          <div class="tb-form-row column-xs">
+            <div class="st-srv-short">{{ 'gateway.local-server.product' | translate }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <input matInput formControlName="product" maxlength="40"/>
+            </mat-form-field>
+          </div>
+        </div>
+        <div class="tb-form-row">
+          <mat-slide-toggle class="mat-slide" formControlName="save">
+            <mat-label tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.save' | translate }}">{{ 'gateway.local-server.save-fixed' | translate }}</mat-label>
+          </mat-slide-toggle>
+        </div>
+        <div class="st-srv-group" *stExpand="form.value.save">
+          <div class="tb-form-row column-xs">
+            <div class="fixed-title-width tb-required">{{ 'gateway.device-name' | translate }}</div>
+            <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+              <input matInput formControlName="deviceName" [placeholder]="'gateway.set' | translate"/>
+              @if (form.controls.deviceName.invalid) {
+                <ng-container matSuffix [ngTemplateOutlet]="warning" [ngTemplateOutletContext]="{ $implicit: 'required' }"/>
+              }
+            </mat-form-field>
+          </div>
+          <div class="tb-form-row column-xs">
+            <div class="fixed-title-width">{{ 'gateway.device-profile' | translate }}</div>
+            <tb-device-profile-name-autocomplete class="flex-1" formControlName="deviceType"/>
+          </div>
+        </div>
+      </div>
+    </mat-expansion-panel>
+  </div>
+</ng-template>
+
+<ng-template #unitId>
+  <div class="tb-form-row column-xs" [formGroup]="form">
+    <div class="st-srv-short tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.unit-id' | translate }}">{{ 'gateway.unit-id' | translate }}</div>
+    <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+      <input matInput type="number" min="1" max="247" formControlName="unitId"/>
+      @if (form.controls.unitId.invalid) {
+        <ng-container matSuffix [ngTemplateOutlet]="warning" [ngTemplateOutletContext]="{ $implicit: 'problem-unit-id' }"/>
+      }
+    </mat-form-field>
+  </div>
+</ng-template>

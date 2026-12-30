@@ -1,0 +1,69 @@
+<!--
+  Copyright © 2016-2026 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="st-srv-dialog st-wide">
+  <mat-toolbar color="primary">
+    <h2>{{ 'gateway.local-server.add-tags' | translate }}</h2>
+    <span class="flex-1"></span>
+    <button mat-icon-button (click)="cancel()" type="button">
+      <mat-icon class="material-icons">close</mat-icon>
+    </button>
+  </mat-toolbar>
+  <div mat-dialog-content>
+    <st-gateway-value-picker [gatewayDeviceId]="data.gatewayDeviceId" [added]="added()" [refuse]="refuse"
+                             noteTitle="gateway.local-server.new-register" [notes]="notes()" [(picked)]="picked"/>
+    <div class="st-srv-two st-srv-below">
+      <div class="tb-form-row column-xs">
+        <div class="st-srv-short" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.add-to' | translate }}">{{ 'gateway.local-server.add-to' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <mat-select [ngModel]="table()" (ngModelChange)="setTable($event)">
+            <mat-option value="holding">{{ 'gateway.local-server.holding-and-coils' | translate }}</mat-option>
+            <mat-option value="input">{{ 'gateway.local-server.input-and-discrete' | translate }}</mat-option>
+          </mat-select>
+        </mat-form-field>
+      </div>
+      <div class="tb-form-row column-xs">
+        <div class="st-srv-short" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.start' | translate }}">{{ 'gateway.local-server.start' | translate }}</div>
+        <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+          <input matInput inputmode="numeric" [ngModel]="start()" (ngModelChange)="start.set($event)"/>
+          @if (address() === null) {
+            <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
+                      [matTooltip]="'gateway.local-server.register-invalid' | translate">warning</mat-icon>
+          }
+        </mat-form-field>
+      </div>
+      <div class="tb-form-row column-xs">
+        @if (table() === 'input') {
+          <div class="st-srv-short" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.read-only' | translate }}">{{ 'gateway.local-server.access' | translate }}</div>
+          <div class="st-srv-plain">{{ 'gateway.local-server.read-only' | translate }}</div>
+        } @else {
+          <div class="st-srv-short" tb-hint-tooltip-icon="{{ 'gateway.hints.modbus-local-server.access' | translate }}">{{ 'gateway.local-server.access' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <mat-select [ngModel]="access()" (ngModelChange)="access.set($event)">
+              <mat-option value="read">{{ 'gateway.local-server.read-only' | translate }}</mat-option>
+              <mat-option value="readWrite">{{ 'gateway.local-server.read-write' | translate }}</mat-option>
+            </mat-select>
+          </mat-form-field>
+        }
+      </div>
+    </div>
+  </div>
+  <div mat-dialog-actions class="flex items-center">
+    <span class="st-srv-dim pl-4">{{ 'gateway.local-server.selected' | translate: { count: plan().length } }}</span>
+    <span class="flex-1"></span>
+    <button mat-button color="primary" type="button" (click)="cancel()">{{ 'action.cancel' | translate }}</button>
+    <button mat-raised-button color="primary" type="button" [disabled]="!plan().length || address() === null || full()" (click)="apply()">{{ 'action.add' | translate }}</button>
+  </div>
+</div>

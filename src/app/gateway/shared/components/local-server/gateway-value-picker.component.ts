@@ -33,6 +33,7 @@ interface ValueRow extends PickedValue {
   id: string;
   shown: string;
   added: boolean;
+  refused: string;
   stale: boolean;
 }
 
@@ -52,6 +53,11 @@ export class GatewayValuePickerComponent implements OnInit {
   readonly gatewayDeviceId = input.required<string>();
   /** The ids (`valueRefId`) that are in the list already. */
   readonly added = input<ReadonlySet<string>>(new Set());
+  /** Why a value cannot be added; empty: it can. */
+  readonly refuse = input<(value: any) => string>(() => '');
+  /** One more column: a title, and a text for some of the ids. */
+  readonly noteTitle = input('');
+  readonly notes = input<ReadonlyMap<string, string>>(new Map());
   readonly picked = model<PickedValue[]>([]);
   /** The device whose values are shown. */
   readonly device = model<string | null>(null);
@@ -69,17 +75,19 @@ export class GatewayValuePickerComponent implements OnInit {
     this.picked().forEach(({ device }) => counts[device] = (counts[device] ?? 0) + 1);
     return counts;
   });
+  readonly columns = computed(() => ['pick', 'key', 'live', ...(this.noteTitle() ? ['note'] : [])]);
   readonly rows = computed(() => (this.values() ?? []).map((v): ValueRow => {
     const ref = { device: this.device(), scope: v.scope, key: v.key };
     const id = valueRefId(ref);
-    return { ...ref, id, value: v.value, shown: shownValue(v.value), stale: !!v.stale, added: this.added().has(id) };
+    return { ...ref, id, value: v.value, shown: shownValue(v.value), stale: !!v.stale, added: this.added().has(id),
+      refused: this.added().has(id) ? '' : this.refuse()(v.value) };
   }));
   readonly found = computed(() => {
     const search = this.search().trim();
     return search ? searchFilter(this.rows(), search, r => [r.key, r.device]) : this.rows();
   });
   readonly visible = computed(() => this.found().slice(this.page() * this.pageSize, (this.page() + 1) * this.pageSize));
-  readonly free = computed(() => this.found().filter(r => !r.added));
+  readonly free = computed(() => this.found().filter(r => !r.added && !r.refused));
   readonly allPicked = computed(() => !!this.free().length && this.free().every(r => this.pickedIds().has(r.id)));
   readonly somePicked = computed(() => !this.allPicked() && this.free().some(r => this.pickedIds().has(r.id)));
 
@@ -126,7 +134,7 @@ export class GatewayValuePickerComponent implements OnInit {
   }
 
   toggle(row: ValueRow): void {
-    if (!row.added) {
+    if (!row.added && !row.refused) {
       this.picked.update(picked => this.pickedIds().has(row.id)
         ? picked.filter(p => valueRefId(p) !== row.id) : [...picked, this.pickedValue(row)]);
     }

@@ -57,25 +57,29 @@
                             [aria-label]="'gateway.local-server.select-all' | translate" (change)="toggleAll()"/>
             </th>
             <td mat-cell *matCellDef="let row">
-              <mat-checkbox color="primary" [checked]="row.added || pickedIds().has(row.id)" [disabled]="row.added"
+              <mat-checkbox color="primary" [checked]="row.added || pickedIds().has(row.id)" [disabled]="row.added || row.refused"
                             [aria-label]="row.key" (click)="$event.stopPropagation()" (change)="toggle(row)"/>
             </td>
           </ng-container>
           <ng-container matColumnDef="key">
             <th mat-header-cell *matHeaderCellDef>{{ 'gateway.local-server.value' | translate }}</th>
             <td mat-cell *matCellDef="let row">
-              <div class="st-srv-cut" [class.st-srv-dim]="row.added" [title]="row.key">{{ row.key }}</div>
-              @if (row.added || row.scope === 'attribute') {
-                <div class="st-srv-sub">{{ (row.added ? 'gateway.local-server.already-added' : 'gateway.local-server.attribute') | translate }}</div>
+              <div class="st-srv-cut" [class.st-srv-dim]="row.added || row.refused" [title]="row.key">{{ row.key }}</div>
+              @if (row.added || row.refused || row.scope === 'attribute') {
+                <div class="st-srv-sub">{{ (row.added ? 'gateway.local-server.already-added' : row.refused || 'gateway.local-server.attribute') | translate }}</div>
               }
             </td>
           </ng-container>
           <ng-container matColumnDef="live">
             <th mat-header-cell *matHeaderCellDef>{{ 'gateway.local-server.last-value' | translate }}</th>
-            <td mat-cell *matCellDef="let row"><div class="st-srv-cut" [class.st-srv-dim]="row.stale || row.added" [title]="row.shown">{{ row.shown }}</div></td>
+            <td mat-cell *matCellDef="let row"><div class="st-srv-cut" [class.st-srv-dim]="row.stale || row.added || row.refused" [title]="row.shown">{{ row.shown }}</div></td>
           </ng-container>
-          <tr mat-header-row *matHeaderRowDef="['pick', 'key', 'live']; sticky: true"></tr>
-          <tr mat-row *matRowDef="let row; columns: ['pick', 'key', 'live'];" (click)="toggle(row)" [class.cursor-pointer]="!row.added"></tr>
+          <ng-container matColumnDef="note">
+            <th mat-header-cell *matHeaderCellDef>{{ noteTitle() | translate }}</th>
+            <td mat-cell *matCellDef="let row">{{ notes().get(row.id) }}</td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="columns(); sticky: true"></tr>
+          <tr mat-row *matRowDef="let row; columns: columns();" (click)="toggle(row)" [class.cursor-pointer]="!row.added && !row.refused"></tr>
         </table>
         @if (!found().length) {
           <div class="st-srv-none st-srv-dim">{{ 'gateway.local-server.no-match' | translate }}</div>

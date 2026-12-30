@@ -16,28 +16,6 @@
 :host {
   display: block;
 
-  .st-srv-top {
-    flex-wrap: wrap;
-    row-gap: 8px;
-    height: auto;
-    min-height: 48px;
-  }
-
-  .st-srv-off {
-    padding: 48px 16px;
-    text-align: center;
-  }
-
-  .st-srv-two {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-    gap: var(--st-srv-gap);
-  }
-
-  .st-srv-short {
-    min-width: 80px;
-  }
-
   .st-srv-facts {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);

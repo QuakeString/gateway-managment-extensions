@@ -61,6 +61,22 @@ export interface ServerNetwork {
   address: string;
 }
 
+/** What every server the gateway runs says about itself. */
+export interface LocalServerState {
+  running: boolean;
+  error?: string;
+  endpoints?: ServerAddress[];
+  /** The gateway runs in a container with a network of its own. */
+  container?: boolean;
+  networks?: ServerNetwork[];
+  clients?: object[];
+  writes?: ServerWrite[];
+  tags?: number;
+  badTags?: string[];
+  badTagCount?: number;
+  problems?: string[];
+}
+
 /** What a client wrote, or tried to. */
 export interface ServerWrite {
   ts: number;

@@ -75,17 +75,12 @@
       </div>
       <div class="st-srv-writing" *stExpand="writable()">
         <div class="tb-form-row column-xs">
-          <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.write-with' | translate }}">{{ 'gateway.local-server.write-with' | translate }}</div>
-          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
-            <input matInput formControlName="writeMethod" [matAutocomplete]="auto" placeholder="{{ 'gateway.local-server.write-method' | translate }}"/>
-            <mat-autocomplete #auto="matAutocomplete" class="tb-autocomplete">
-              @for (method of methodOptions(); track method) { <mat-option [value]="method">{{ method }}</mat-option> }
-            </mat-autocomplete>
-          </mat-form-field>
+          <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.local-server.write-with' | translate }}">{{ 'gateway.local-server.write-with' | translate }}</div>
+          <st-write-method-field class="flex-1" [control]="form.controls.writeMethod" [gatewayDeviceId]="data.gatewayDeviceId" [device]="data.tag.device"/>
         </div>
         <div class="st-srv-two" *stExpand="numeric()">
           <div class="tb-form-row column-xs">
-            <div class="st-srv-short tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.limits' | translate }}">{{ 'gateway.local-server.lowest' | translate }}</div>
+            <div class="st-srv-short tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.local-server.limits' | translate }}">{{ 'gateway.local-server.lowest' | translate }}</div>
             <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
               <input matInput type="number" formControlName="min" placeholder="{{ 'gateway.set' | translate }}"/>
             </mat-form-field>

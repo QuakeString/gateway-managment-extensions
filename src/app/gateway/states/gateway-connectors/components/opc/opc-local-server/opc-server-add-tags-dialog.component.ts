@@ -37,7 +37,7 @@ export interface OpcServerAddTagsResult {
 @Component({
   selector: 'st-opc-server-add-tags-dialog',
   templateUrl: './opc-server-add-tags-dialog.component.html',
-  styleUrls: ['../../../../../shared/components/local-server/local-server.scss', './opc-server-dialogs.scss'],
+  styleUrls: ['../../../../../shared/components/local-server/local-server.scss', '../../../../../shared/components/local-server/local-server-dialog.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [SharedModule, GatewayValuePickerComponent],

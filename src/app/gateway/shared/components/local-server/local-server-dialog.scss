@@ -35,20 +35,14 @@
     max-height: calc(100vh - 150px);
   }
 
-  .st-srv-two {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: var(--st-srv-gap);
-  }
-
-  .st-srv-short {
-    min-width: 80px;
-  }
-
   .st-srv-writing {
     display: flex;
     flex-direction: column;
     gap: var(--st-srv-gap);
+  }
+
+  .st-srv-below {
+    padding-top: var(--st-srv-gap);
   }
 
   .st-srv-id {

@@ -40,3 +40,5 @@ export * from './local-server/local-server.models';
 export * from './local-server/local-server.store';
 export * from './local-server/server-addresses.component';
 export * from './local-server/gateway-value-picker.component';
+export * from './local-server/server-writes.component';
+export * from './local-server/write-method-field.component';

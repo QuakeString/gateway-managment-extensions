@@ -21,7 +21,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, take } from 'rxjs/operators';
 import { DeviceService, DialogService } from '@core/public-api';
 import { SharedModule } from '@shared/public-api';
-import { gatewayCall, shownValue } from '../../../../../shared/public-api';
+import { gatewayCall, ServerWritesComponent } from '../../../../../shared/public-api';
 import { OpcServerCertificate, OpcServerState } from '../../../models/public-api';
 
 /** Who may use the server, who does, and what was written. */
@@ -31,7 +31,7 @@ import { OpcServerCertificate, OpcServerState } from '../../../models/public-api
   styleUrls: ['../../../../../shared/components/local-server/local-server.scss', './opc-server-clients.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, SharedModule],
+  imports: [CommonModule, SharedModule, ServerWritesComponent],
 })
 export class OpcServerClientsComponent {
 
@@ -40,8 +40,6 @@ export class OpcServerClientsComponent {
   readonly connectorName = input<string>();
 
   readonly clientColumns = ['client', 'user', 'encryption', 'tags', 'connected'];
-  readonly writeColumns = ['time', 'client', 'tag', 'value', 'result'];
-  readonly shownValue = shownValue;
 
   readonly waiting = computed(() => this.state()?.certificates?.waiting ?? []);
   readonly trusted = computed(() => this.state()?.certificates?.trusted ?? []);

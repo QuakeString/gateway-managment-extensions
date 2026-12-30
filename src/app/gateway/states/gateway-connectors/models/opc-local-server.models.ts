@@ -14,7 +14,7 @@
 /// limitations under the License.
 ///
 
-import { ServerAddress, ServerNetwork, ServerWrite, ValueRef } from '../../../shared/public-api';
+import { LocalServerState, ValueRef } from '../../../shared/public-api';
 
 /** The first gateway version with the OPC UA server (`docs/OPCUA_SERVER.md` in sentient-gateway-rs). */
 export const OPC_LOCAL_SERVER_VERSION = '4.23.0';
@@ -89,21 +89,10 @@ export interface OpcServerClient {
 }
 
 /** What the gateway reports as `opcua_server_state_<connector name>`. */
-export interface OpcServerState {
-  running: boolean;
-  error?: string;
-  endpoints?: ServerAddress[];
-  /** The gateway runs in a container with a network of its own. */
-  container?: boolean;
-  networks?: ServerNetwork[];
+export interface OpcServerState extends LocalServerState {
   certificate?: OpcServerCertificate;
   certificates?: { trusted?: OpcServerCertificate[]; waiting?: OpcServerCertificate[]; refused?: OpcServerCertificate[] };
   clients?: OpcServerClient[];
-  writes?: ServerWrite[];
-  tags?: number;
-  badTags?: string[];
-  badTagCount?: number;
-  problems?: string[];
 }
 
 export const opcTagIdentifier = ({ nodeId, device, scope, key }: OpcServerTag): string =>

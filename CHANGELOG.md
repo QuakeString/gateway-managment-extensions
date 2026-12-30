@@ -23,6 +23,19 @@ Sentient Gateway new enough to support them (named in the entry).
   tab with the settings of the other server is now called **Connection to
   server**, and may stay empty when only the gateway's server is used. Needs
   Sentient Gateway 4.23.0.
+- Modbus connector: a new **Server** tab. The gateway gives the values of all its
+  connectors to any Modbus client over TCP, UDP or a serial line. **Add tags**
+  lists every device with its last values and shows which registers they get; the
+  register map shows live values, free registers and overlaps, and can be
+  downloaded for setting up the client. Holding registers and coils can be opened
+  for writing one by one, with a lowest and highest value; input registers and
+  discrete inputs are always read only. The tab also has the order of the bytes,
+  the response while a source is offline, a status bit for each device, the
+  clients that may connect, and lists of connected clients, last writes and
+  refused requests. A connector that uses the earlier server with fixed values
+  keeps it, and **Use the new server** takes its settings over. The tab with the
+  devices to read is now called **Connections to servers**. Needs Sentient
+  Gateway 4.23.0.
 - Connector type **MTConnect (CNC)**: reads machine tools of any make over the
   open MTConnect standard. Enter the address of the machine's agent, pick the
   machine from the list, and the values an OEE dashboard needs are ticked, with
