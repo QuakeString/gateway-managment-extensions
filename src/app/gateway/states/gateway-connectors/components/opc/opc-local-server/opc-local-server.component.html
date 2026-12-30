@@ -128,10 +128,10 @@
     <div class="tb-form-row column-xs">
       <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.opc-server.fastest-update' | translate }}">{{ 'gateway.local-server.fastest-update' | translate }}</div>
       <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
-        <input matInput type="number" min="50" formControlName="minSamplingIntervalMs"/>
+        <input matInput type="number" min="100" formControlName="minSamplingIntervalMs"/>
         @if (form.controls.minSamplingIntervalMs.invalid) {
           <mat-icon matSuffix class="tb-error" matTooltipPosition="above" matTooltipClass="tb-error-tooltip"
-                    [matTooltip]="'gateway.local-server.at-least' | translate: { min: 50 }">warning</mat-icon>
+                    [matTooltip]="'gateway.local-server.at-least' | translate: { min: 100 }">warning</mat-icon>
         } @else {
           <span translate class="block pr-2" matSuffix>gateway.suffix.ms</span>
         }

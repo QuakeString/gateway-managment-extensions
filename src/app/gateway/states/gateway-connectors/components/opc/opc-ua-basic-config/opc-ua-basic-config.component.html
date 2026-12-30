@@ -17,7 +17,7 @@
   <mat-tab label="{{ 'gateway.general' | translate }}">
     <ng-container [ngTemplateOutlet]="generalTabContent"></ng-container>
   </mat-tab>
-  <mat-tab label="{{ (isLegacy ? 'gateway.server' : 'gateway.opc-connection-to-server') | translate }}{{ urlOptional() ? '' : '*' }}">
+  <mat-tab label="{{ 'gateway.client' | translate }}{{ urlOptional() ? '' : '*' }}">
     <tb-opc-server-config formControlName="server"
                           [hideNewFields]="isLegacy"
                           [gatewayDeviceId]="gatewayDeviceId"

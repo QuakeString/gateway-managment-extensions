@@ -12,6 +12,25 @@ Sentient Gateway new enough to support them (named in the entry).
 
 ## [Unreleased]
 
+### Changed
+- OPC UA and Modbus connectors: the tab with the servers the gateway reads from
+  is now called **Client**, next to **Server**. The texts of both connectors use
+  the standard OPC UA and Modbus terms (for example **Minimum sampling
+  interval**, **Security policy**, **Authentication**, **Byte order**). The name
+  is written **OPC UA** everywhere, not OPCUA or OPC-UA.
+
+### Fixed
+- **Discover OPC UA server**: the endpoint rows fit the window; the address has
+  its own line. When a server's data cannot be shown, the window says why: it
+  needs a login, or it has to trust the gateway's certificate first (the second
+  needs the gateway release after 4.23.0).
+- OPC UA, **Discover** in the data mapping: a connector that is not connected to
+  its server was reported as disabled. The window now shows the gateway's reason.
+- OPC UA **Security policy** also offers Aes128-Sha256-RsaOaep and
+  Aes256-Sha256-RsaPss; applying such an endpoint left the old policy selected.
+- OPC UA **Server** tab: the smallest minimum sampling interval is 100 ms, which
+  is what the gateway uses; the page accepted 50 ms.
+
 ### Added
 - OPC UA connector: a **Server** tab. The gateway itself becomes an OPC UA
   server and gives the values of all its connectors to any OPC UA client

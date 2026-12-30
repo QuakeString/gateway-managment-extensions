@@ -255,7 +255,7 @@ export class OpcUaNodeBrowserDialogComponent {
     }).catch(err => {
       this.loading = false;
       this.refreshing = false;
-      this.loadError = err?.message || 'Failed to browse the OPC-UA server.';
+      this.loadError = err?.message || 'Failed to browse the OPC UA server.';
       this.cd.markForCheck();
     });
   }
@@ -706,7 +706,6 @@ export class OpcUaNodeBrowserDialogComponent {
           if (body?.success === false || rawErr) {
             const routingIssue = !rawErr
               || rawErr.toLowerCase().includes('not found')
-              || rawErr.toLowerCase().includes('not connected')
               || rawErr.toLowerCase().includes('disabled')
               || rawErr.toLowerCase().includes('unreachable')
               || body?.code === 404;

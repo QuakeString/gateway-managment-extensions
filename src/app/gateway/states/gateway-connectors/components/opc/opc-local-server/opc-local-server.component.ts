@@ -73,7 +73,7 @@ export class OpcLocalServerComponent extends LocalServerDirective<OpcLocalServer
     port: [4840, [Validators.required, Validators.min(1), Validators.max(65535)]],
     advertisedAddress: ['', Validators.pattern(/^\S*$/)],
     offlineValue: ['last' as OpcLocalServer['offlineValue']],
-    minSamplingIntervalMs: [250, [Validators.required, Validators.min(50)]],
+    minSamplingIntervalMs: [250, [Validators.required, Validators.min(100)]],
     basic256: [true],
     aes256: [true],
     unencrypted: [false],
