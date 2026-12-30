@@ -13,6 +13,16 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Added
+- OPC UA connector: a **Server** tab. The gateway itself becomes an OPC UA
+  server and gives the values of all its connectors to any OPC UA client
+  (SCADA, PLC, historian). **Add tags** lists every device of the gateway with
+  its last values; each tag has a name, data type, unit and access, and writing
+  is allowed tag by tag with a lowest and highest value. Encryption, sign-in,
+  approval of new clients, connected clients and the last writes are on the
+  same tab, and the tag list can be downloaded for setting up the client. The
+  tab with the settings of the other server is now called **Connection to
+  server**, and may stay empty when only the gateway's server is used. Needs
+  Sentient Gateway 4.23.0.
 - Connector type **MTConnect (CNC)**: reads machine tools of any make over the
   open MTConnect standard. Enter the address of the machine's agent, pick the
   machine from the list, and the values an OEE dashboard needs are ticked, with
