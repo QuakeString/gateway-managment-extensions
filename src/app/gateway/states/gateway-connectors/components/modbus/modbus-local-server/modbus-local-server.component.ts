@@ -180,7 +180,7 @@ export class ModbusLocalServerComponent extends LocalServerDirective<ModbusLocal
   }
 
   validate(): ValidationErrors | null {
-    return !this.enabled() || !this.whatIsWrong() ? null : { localServer: { valid: false } };
+    return !this.enabled() || !this.whatIsWrong() ? null : { localServer: { valid: false, problem: this.problem()?.text } };
   }
 
   registersChanged(registers: ModbusServerRegister[]): void {

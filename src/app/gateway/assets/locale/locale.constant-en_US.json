@@ -2139,6 +2139,9 @@
       "help-check-16bit": "16-bit values only depend on the byte order, which is BIG on almost every device.",
       "help-check-detect": "With the device connected, Detect order reads the value and shows all four orders side by side."
     },
+    "save-problem-title": "Can't save yet",
+    "save-problem": "Some settings are missing or invalid",
+    "save-problem-modbus-empty": "Add a device or enable the server",
     "local-server": {
       "enable": "Enable server",
       "off": "Server is disabled",

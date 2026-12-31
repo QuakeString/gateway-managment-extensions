@@ -24,7 +24,7 @@ import {
   Output,
   TemplateRef
 } from '@angular/core';
-import { FormBuilder, FormGroup } from '@angular/forms';
+import { FormBuilder, FormGroup, ValidationErrors } from '@angular/forms';
 import { ControlValueAccessorBaseAbstract } from '../../../shared/abstract/public-api';
 
 @Directive()
@@ -48,6 +48,12 @@ export abstract class GatewayConnectorBasicConfigDirective<InputBasicConfig, Out
 
   ngAfterViewInit(): void {
     this.initialized.emit();
+  }
+
+  /** With the reason, where a tab says one: it is shown beside Save. */
+  override validate(): ValidationErrors | null {
+    const errors = super.validate();
+    return errors && { ...errors, problem: this.formGroup.get('localServer')?.errors?.localServer?.problem };
   }
 
   protected override onWriteValue(config: OutputBasicConfig): void {
