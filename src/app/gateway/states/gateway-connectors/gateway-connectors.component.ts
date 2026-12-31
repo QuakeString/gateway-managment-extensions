@@ -277,6 +277,12 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
     super.ngOnDestroy();
   }
 
+  /** Why the changes can't be saved yet. */
+  get saveProblem(): string {
+    return this.connectorForm.dirty && this.connectorForm.invalid
+      ? this.connectorForm.get('basicConfig').errors?.problem ?? 'gateway.save-problem' : '';
+  }
+
   onSaveConnector(): void {
     this.saveConnector(this.getUpdatedConnectorData(this.connectorForm.value), false);
   }

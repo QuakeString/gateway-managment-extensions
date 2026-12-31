@@ -135,7 +135,7 @@ export class OpcLocalServerComponent extends LocalServerDirective<OpcLocalServer
   }
 
   validate(): ValidationErrors | null {
-    return !this.enabled() || this.form.valid ? null : { localServer: { valid: false } };
+    return !this.enabled() || this.form.valid ? null : { localServer: { valid: false, problem: this.problem()?.text } };
   }
 
   tagsChanged(tags: OpcServerTag[]): void {

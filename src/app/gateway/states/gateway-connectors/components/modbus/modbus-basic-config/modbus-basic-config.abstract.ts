@@ -66,11 +66,9 @@ export abstract class ModbusBasicConfigDirective<InputBasicConfig, OutputBasicCo
 
   override validate(): ValidationErrors | null {
     const { master, slave, localServer } = this.basicFormGroup.value;
-    const isEmpty = !master?.slaves?.length && (isEqual(slave, {}) || !slave) && !localServer?.enabled;
-    if (!this.basicFormGroup.valid || isEmpty) {
-      return { basicFormGroup: { valid: false } };
-    }
-    return null;
+    // A connector for the server only can be saved with its server off.
+    const isEmpty = !master?.slaves?.length && (isEqual(slave, {}) || !slave) && !localServer;
+    return super.validate() ?? (isEmpty ? { basicFormGroup: { valid: false }, problem: 'gateway.save-problem-modbus-empty' } : null);
   }
 
   protected override initBasicFormGroup(): FormGroup {

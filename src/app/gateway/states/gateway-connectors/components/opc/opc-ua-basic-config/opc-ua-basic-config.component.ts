@@ -72,7 +72,7 @@ export class OpcUaBasicConfigComponent extends GatewayConnectorBasicConfigDirect
 
   /** The tab that is open. */
   readonly tab = signal(0);
-  /** Only the gateway's own server is used: there is no other one to connect to. */
+  /** Only the gateway's own server is used, on or off: there is no other one to connect to. */
   readonly urlOptional = signal(false);
 
   /** ViewChild handle so we can append discovered devices directly into
@@ -122,7 +122,7 @@ export class OpcUaBasicConfigComponent extends GatewayConnectorBasicConfigDirect
   }
 
   private updateUrlOptional({ localServer, mapping }: OPCBasicConfig_v3_5_2): void {
-    const optional = !!localServer?.enabled && !mapping?.length;
+    const optional = !!localServer && !mapping?.length;
     if (optional !== this.urlOptional()) {
       this.urlOptional.set(optional);
       this.applyUrlOptional();

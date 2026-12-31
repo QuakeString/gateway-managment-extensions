@@ -23,6 +23,20 @@
   overflow-x: auto;
   padding: 0;
 
+  .st-save-problem {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--tb-text-secondary, rgba(0, 0, 0, .6));
+
+    .mat-icon {
+      flex: none;
+    }
+  }
+
   .version-placeholder {
     color: gray;
     font-size: 12px

@@ -546,9 +546,16 @@
           </mat-tab>
         </mat-tab-group>
       </ng-template>
-      <div class="flex justify-end">
+      <div class="flex items-center justify-end gap-3">
+        @if (saveProblem; as problem) {
+          <span class="st-save-problem">
+            <mat-icon>warning_amber</mat-icon>
+            <span>{{ 'gateway.save-problem-title' | translate }}: {{ problem | translate }}</span>
+          </span>
+        }
         <button mat-raised-button color="primary"
                 type="button"
+                class="shrink-0"
                 [disabled]="!connectorForm.dirty || connectorForm.invalid"
                 (click)="onSaveConnector()">
           {{ 'action.save' | translate }}
