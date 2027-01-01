@@ -12,6 +12,14 @@ Sentient Gateway new enough to support them (named in the entry).
 
 ## [Unreleased]
 
+### Added
+- **ONVIF cameras** connector page (Sentient Gateway 4.24.0): a Cameras tab
+  lists the cameras with what each sends. **Find cameras** asks the gateway to
+  search its own networks and any address ranges typed in (for cameras on
+  another VLAN), shows cameras and recorders that answered, and **Add** opens
+  the camera form filled in. The form has the device name, address, ONVIF
+  login, and switches for events, unknown events and PTZ.
+
 ### Changed
 - OPC UA and Modbus connectors: the tab with the servers the gateway reads from
   is now called **Client**, next to **Server**. The texts of both connectors use

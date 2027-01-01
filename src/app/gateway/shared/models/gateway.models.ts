@@ -37,6 +37,7 @@ export enum GatewayLogLevel {
 }
 
 export enum GatewayVersion {
+  v4_24_0 = '4.24.0',
   v4_22_0 = '4.22.0',
   v4_19_0 = '4.19.0',
   v4_8_0 = '4.8.0',
@@ -65,6 +66,7 @@ export enum ConnectorType {
   PROFINET = 'profinet',
   IOLINK = 'iolink',
   MTCONNECT = 'mtconnect',
+  ONVIF = 'onvif',
   MCPROTOCOL = 'mcprotocol',
   IEC61850 = 'iec61850',
   ETHERNET_IP = 'ethernet_ip',
@@ -97,6 +99,7 @@ export const GatewayConnectorDefaultTypesTranslatesMap = new Map<ConnectorType, 
   [ConnectorType.PROFINET, 'PROFINET'],
   [ConnectorType.IOLINK, 'IO-Link Master'],
   [ConnectorType.MTCONNECT, 'MTConnect (CNC)'],
+  [ConnectorType.ONVIF, 'ONVIF cameras'],
   [ConnectorType.MCPROTOCOL, 'Mitsubishi MC Protocol'],
   [ConnectorType.IEC61850, 'IEC 61850'],
   [ConnectorType.ETHERNET_IP, 'ETHERNET/IP'],
@@ -120,17 +123,18 @@ export const GatewayConnectorDefaultTypesTranslatesMap = new Map<ConnectorType, 
 // The first entry at or below the gateway's version wins. DNP3 exists in the
 // Rust gateway from 4.3.0 (sentient-gateway-rs `docs/DNP3_PLAN.md`), PROFINET
 // from 4.8.0 (`docs/PROFINET_PLAN.md`), IO-Link from 4.19.0 (`docs/IOLINK.md`),
-// MTConnect from 4.22.0 (`docs/MTCONNECT.md`).
+// MTConnect from 4.22.0 (`docs/MTCONNECT.md`), ONVIF from 4.24.0 (`docs/ONVIF.md`).
 const connectorTypesWithout = (...missing: ConnectorType[]): ConnectorType[] =>
   Object.values(ConnectorType).filter(type => !missing.includes(type));
 
 export const ConnectorsTypesByVersion = new Map<GatewayVersion, ConnectorType[]>([
-  [GatewayVersion.v4_22_0, connectorTypesWithout()],
-  [GatewayVersion.v4_19_0, connectorTypesWithout(ConnectorType.MTCONNECT)],
-  [GatewayVersion.v4_8_0, connectorTypesWithout(ConnectorType.MTCONNECT, ConnectorType.IOLINK)],
-  [GatewayVersion.v4_3_0, connectorTypesWithout(ConnectorType.MTCONNECT, ConnectorType.IOLINK, ConnectorType.PROFINET)],
-  [GatewayVersion.v3_7_0, connectorTypesWithout(ConnectorType.MTCONNECT, ConnectorType.IOLINK, ConnectorType.PROFINET, ConnectorType.DNP3)],
-  [GatewayVersion.Legacy, connectorTypesWithout(ConnectorType.MTCONNECT, ConnectorType.IOLINK, ConnectorType.PROFINET, ConnectorType.DNP3, ConnectorType.KNX)],
+  [GatewayVersion.v4_24_0, connectorTypesWithout()],
+  [GatewayVersion.v4_22_0, connectorTypesWithout(ConnectorType.ONVIF)],
+  [GatewayVersion.v4_19_0, connectorTypesWithout(ConnectorType.ONVIF, ConnectorType.MTCONNECT)],
+  [GatewayVersion.v4_8_0, connectorTypesWithout(ConnectorType.ONVIF, ConnectorType.MTCONNECT, ConnectorType.IOLINK)],
+  [GatewayVersion.v4_3_0, connectorTypesWithout(ConnectorType.ONVIF, ConnectorType.MTCONNECT, ConnectorType.IOLINK, ConnectorType.PROFINET)],
+  [GatewayVersion.v3_7_0, connectorTypesWithout(ConnectorType.ONVIF, ConnectorType.MTCONNECT, ConnectorType.IOLINK, ConnectorType.PROFINET, ConnectorType.DNP3)],
+  [GatewayVersion.Legacy, connectorTypesWithout(ConnectorType.ONVIF, ConnectorType.MTCONNECT, ConnectorType.IOLINK, ConnectorType.PROFINET, ConnectorType.DNP3, ConnectorType.KNX)],
 ]);
 
 export type ConnectorBaseConfig = ConnectorLegacyConfig
