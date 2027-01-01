@@ -1,0 +1,74 @@
+<!--
+  Copyright © 2016-2025 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="st-onvif-dialog">
+  <mat-toolbar color="primary">
+    <h2>{{ 'gateway.onvif.find-cameras' | translate }}</h2>
+    <span class="flex-1"></span>
+    <button mat-icon-button (click)="cancel()" type="button" [attr.aria-label]="'action.close' | translate">
+      <mat-icon class="material-icons">close</mat-icon>
+    </button>
+  </mat-toolbar>
+  <mat-progress-bar color="warn" mode="indeterminate" *ngIf="searching()"></mat-progress-bar>
+  <div style="height: 4px;" *ngIf="!searching()"></div>
+  <div mat-dialog-content>
+    <div class="tb-form-panel no-border no-padding">
+      <div class="tb-form-panel stroked">
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.onvif.ranges' | translate }}">{{ 'gateway.onvif.other-networks' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput [value]="ranges()" (input)="ranges.set($any($event.target).value)" (keydown.enter)="search()"
+                   placeholder="10.2.0.0/24"/>
+          </mat-form-field>
+          <button mat-stroked-button color="primary" type="button" (click)="search()" [disabled]="searching()">
+            <mat-icon>search</mat-icon>
+            {{ 'gateway.onvif.search' | translate }}
+          </button>
+        </div>
+      </div>
+
+      <div class="tb-form-hint tb-primary-fill tb-flex center" *ngIf="searching() && !found().length">
+        {{ 'gateway.onvif.searching' | translate }}
+      </div>
+      <div class="st-onvif-error" *ngIf="error()">
+        <mat-icon>error_outline</mat-icon>
+        <span>{{ error() | translate }}</span>
+      </div>
+      <div class="tb-form-hint tb-primary-fill tb-flex center" *ngIf="searched() && !searching() && !error() && !found().length">
+        {{ 'gateway.onvif.none-found' | translate }}
+      </div>
+
+      <div class="tb-form-panel stroked st-onvif-found" *ngIf="found().length">
+        <div class="st-onvif-found-row" *ngFor="let camera of found()">
+          <mat-icon class="st-onvif-kind">{{ camera.kind === 'nvr' ? 'dns' : 'videocam' }}</mat-icon>
+          <div class="st-onvif-found-text">
+            <div class="st-onvif-found-name">{{ camera.name || camera.hardware || camera.ip }}</div>
+            <div class="st-onvif-found-sub">
+              {{ camera.ip }}<ng-container *ngIf="camera.hardware && camera.name"> · {{ camera.hardware }}</ng-container><ng-container *ngIf="camera.location"> · {{ camera.location }}</ng-container><ng-container *ngIf="camera.kind === 'nvr'"> · {{ 'gateway.onvif.recorder' | translate }}</ng-container>
+            </div>
+          </div>
+          <span class="flex-1"></span>
+          <span class="st-onvif-added" *ngIf="added(camera)">{{ 'gateway.onvif.added' | translate }}</span>
+          <button mat-stroked-button color="primary" type="button" *ngIf="!added(camera)" (click)="add(camera)">
+            {{ 'action.add' | translate }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div mat-dialog-actions class="justify-end">
+    <button mat-button color="primary" type="button" (click)="cancel()">{{ 'action.close' | translate }}</button>
+  </div>
+</div>

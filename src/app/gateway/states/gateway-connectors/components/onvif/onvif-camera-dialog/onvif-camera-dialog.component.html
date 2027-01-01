@@ -1,0 +1,91 @@
+<!--
+  Copyright © 2016-2025 The SENTIENT Authors
+
+  Licensed under the Apache License, Version 2.0 (the "License");
+  you may not use this file except in compliance with the License.
+  You may obtain a copy of the License at
+
+      http://www.apache.org/licenses/LICENSE-2.0
+
+  Unless required by applicable law or agreed to in writing, software
+  distributed under the License is distributed on an "AS IS" BASIS,
+  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+  See the License for the specific language governing permissions and
+  limitations under the License.
+-->
+<div class="st-onvif-dialog">
+  <mat-toolbar color="primary">
+    <h2>{{ (data.device ? 'gateway.onvif.edit-camera' : 'gateway.onvif.add-camera') | translate }}</h2>
+    <span class="flex-1"></span>
+    <button mat-icon-button (click)="cancel()" type="button" [attr.aria-label]="'action.close' | translate">
+      <mat-icon class="material-icons">close</mat-icon>
+    </button>
+  </mat-toolbar>
+  <div mat-dialog-content [formGroup]="form">
+    <div class="tb-form-panel no-border no-padding">
+      <div class="tb-form-panel stroked">
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.onvif.device-name' | translate }}">{{ 'gateway.gw-device-name' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput formControlName="deviceName" placeholder="{{ 'gateway.set' | translate }}"/>
+            <mat-icon matSuffix matTooltipPosition="above" matTooltipClass="tb-error-tooltip" class="tb-error"
+                      *ngIf="form.controls.deviceName.invalid && form.controls.deviceName.touched"
+                      [matTooltip]="(form.controls.deviceName.hasError('taken') ? 'gateway.onvif.name-taken' : 'gateway.device-name-required') | translate">
+              warning
+            </mat-icon>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width tb-required" tb-hint-tooltip-icon="{{ 'gateway.hints.onvif.address' | translate }}">{{ 'gateway.onvif.address' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput formControlName="address" placeholder="10.2.0.15"/>
+            <mat-icon matSuffix matTooltipPosition="above" matTooltipClass="tb-error-tooltip" class="tb-error"
+                      *ngIf="form.controls.address.invalid && form.controls.address.touched"
+                      [matTooltip]="'gateway.onvif.address-required' | translate">
+              warning
+            </mat-icon>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width" tb-hint-tooltip-icon="{{ 'gateway.hints.onvif.login' | translate }}">{{ 'gateway.username' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput formControlName="username" autocomplete="off" placeholder="{{ 'gateway.set' | translate }}"/>
+          </mat-form-field>
+        </div>
+        <div class="tb-form-row column-xs">
+          <div class="fixed-title-width">{{ 'gateway.password' | translate }}</div>
+          <mat-form-field class="tb-flex no-gap" appearance="outline" subscriptSizing="dynamic">
+            <input matInput formControlName="password" autocomplete="new-password" [type]="showPassword() ? 'text' : 'password'"
+                   placeholder="{{ 'gateway.set' | translate }}"/>
+            <button mat-icon-button matSuffix type="button" (click)="showPassword.set(!showPassword())"
+                    [attr.aria-label]="'gateway.onvif.show-password' | translate">
+              <mat-icon>{{ showPassword() ? 'visibility_off' : 'visibility' }}</mat-icon>
+            </button>
+          </mat-form-field>
+        </div>
+      </div>
+
+      <div class="tb-form-panel stroked">
+        <mat-slide-toggle class="mat-slide" formControlName="events">
+          <span tb-hint-tooltip-icon="{{ 'gateway.hints.onvif.events' | translate }}">{{ 'gateway.onvif.send-events' | translate }}</span>
+        </mat-slide-toggle>
+        <div class="st-onvif-expand" [class.st-open]="eventsOn()" [attr.inert]="eventsOn() ? null : ''">
+          <div class="st-onvif-expand-content">
+            <mat-slide-toggle class="mat-slide" formControlName="allEvents">
+              <span tb-hint-tooltip-icon="{{ 'gateway.hints.onvif.all-events' | translate }}">{{ 'gateway.onvif.send-all-events' | translate }}</span>
+            </mat-slide-toggle>
+          </div>
+        </div>
+        <mat-slide-toggle class="mat-slide" formControlName="ptz">
+          <span tb-hint-tooltip-icon="{{ 'gateway.hints.onvif.ptz' | translate }}">{{ 'gateway.onvif.offer-ptz' | translate }}</span>
+        </mat-slide-toggle>
+      </div>
+    </div>
+  </div>
+  <div mat-dialog-actions class="justify-end">
+    <button mat-button color="primary" type="button" (click)="cancel()">{{ 'gateway.gw-cancel' | translate }}</button>
+    <button mat-raised-button color="primary" type="button" (click)="save()" [disabled]="form.invalid">
+      {{ (data.device ? 'action.update' : 'action.add') | translate }}
+    </button>
+  </div>
+</div>

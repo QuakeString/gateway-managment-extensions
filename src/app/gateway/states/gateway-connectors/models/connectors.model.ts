@@ -98,6 +98,7 @@ export const GatewayConnectorConfigVersionMap = new Map<ConnectorType, GatewayVe
   [ConnectorType.PROFINET, GatewayVersion.v4_8_0],
   [ConnectorType.IOLINK, GatewayVersion.v4_19_0],
   [ConnectorType.MTCONNECT, GatewayVersion.v4_22_0],
+  [ConnectorType.ONVIF, GatewayVersion.v4_24_0],
   [ConnectorType.MCPROTOCOL, GatewayVersion.v3_7_0],
   [ConnectorType.ETHERNET_IP, GatewayVersion.v3_7_0],
   [ConnectorType.IEC61850, GatewayVersion.v3_7_0],

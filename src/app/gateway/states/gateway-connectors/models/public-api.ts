@@ -27,6 +27,7 @@ export * from './ads.models';
 export * from './fins.models';
 export * from './focas.models';
 export * from './iolink.models';
+export * from './onvif.models';
 export * from './mtconnect.models';
 export * from './dnp3.models';
 export * from './profinet.models';

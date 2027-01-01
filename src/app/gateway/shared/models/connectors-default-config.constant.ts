@@ -34,6 +34,7 @@ import ethercat from '../../assets/connector-default-configs/ethercat.json';
 import fins from '../../assets/connector-default-configs/fins.json';
 import iolink from '../../assets/connector-default-configs/iolink.json';
 import mtconnect from '../../assets/connector-default-configs/mtconnect.json';
+import onvif from '../../assets/connector-default-configs/onvif.json';
 import focas from '../../assets/connector-default-configs/focas.json';
 import dnp3 from '../../assets/connector-default-configs/dnp3.json';
 import profinet from '../../assets/connector-default-configs/profinet.json';
@@ -68,6 +69,7 @@ export const connectorConfigs = {
   [ConnectorType.PROFINET]: profinet,
   [ConnectorType.IOLINK]: iolink,
   [ConnectorType.MTCONNECT]: mtconnect,
+  [ConnectorType.ONVIF]: onvif,
   [ConnectorType.MCPROTOCOL]: mcprotocol,
   [ConnectorType.ETHERNET_IP]: ethernet_ip,
   [ConnectorType.IEC61850]: iec61850,
