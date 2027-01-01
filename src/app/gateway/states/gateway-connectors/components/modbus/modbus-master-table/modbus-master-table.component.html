@@ -122,11 +122,11 @@
               <mat-icon class="material-icons">more_vert</mat-icon>
             </button>
             <mat-menu #rowMenu="matMenu" xPosition="before">
-              <button mat-menu-item (click)="exportKeys($event, i)">
+              <button mat-menu-item (click)="exportKeys(i)">
                 <mat-icon>file_download</mat-icon>
                 <span>Export Keys</span>
               </button>
-              <button mat-menu-item (click)="importKeys($event, i)">
+              <button mat-menu-item (click)="importKeys(i)">
                 <mat-icon>file_upload</mat-icon>
                 <span>Import Keys</span>
               </button>

@@ -234,10 +234,7 @@ export class ModbusMasterTableComponent implements ControlValueAccessor, AfterVi
     });
   }
 
-  exportKeys($event: Event, index: number): void {
-    if ($event) {
-      $event.stopPropagation();
-    }
+  exportKeys(index: number): void {
     const slave = this.slaves.at(index)?.value as SlaveConfig;
     if (!slave) {
       return;
@@ -284,10 +281,7 @@ export class ModbusMasterTableComponent implements ControlValueAccessor, AfterVi
     URL.revokeObjectURL(url);
   }
 
-  importKeys($event: Event, index: number): void {
-    if ($event) {
-      $event.stopPropagation();
-    }
+  importKeys(index: number): void {
     const slave = this.slaves.at(index)?.value as SlaveConfig;
     if (!slave) {
       return;
