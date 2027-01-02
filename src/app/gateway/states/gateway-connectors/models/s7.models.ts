@@ -37,6 +37,10 @@ export enum S7ValueType {
   FLOAT32 = 'float32',
   FLOAT64 = 'float64',
   STRING = 'string',
+  /** S5 timer word: time base and three BCD digits, sent in milliseconds. */
+  S5TIME = 's5time',
+  /** IEC TIME: 32 bits, sent in milliseconds. */
+  TIME = 'time',
 }
 
 export interface S7DataKey {

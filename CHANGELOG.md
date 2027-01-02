@@ -13,6 +13,9 @@ Sentient Gateway new enough to support them (named in the entry).
 ## [Unreleased]
 
 ### Added
+- S7 keys: value types **s5time** (S5 timer words such as `DB18.DBW40`) and
+  **time** (IEC TIME, 32 bits). Both arrive in milliseconds; a divider of 1000
+  gives seconds.
 - **ONVIF cameras** connector page (Sentient Gateway 4.24.0): a Cameras tab
   lists the cameras with what each sends. **Find cameras** asks the gateway to
   search its own networks and any address ranges typed in (for cameras on

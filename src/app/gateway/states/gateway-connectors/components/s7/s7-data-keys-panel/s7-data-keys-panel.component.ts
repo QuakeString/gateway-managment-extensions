@@ -126,6 +126,7 @@ export class S7DataKeysPanelComponent implements OnInit {
     S7ValueType.UINT16, S7ValueType.INT16,
     S7ValueType.UINT32, S7ValueType.INT32,
     S7ValueType.FLOAT32, S7ValueType.FLOAT64,
+    S7ValueType.S5TIME, S7ValueType.TIME,
   ]);
 
   private fb = new FormBuilder();
