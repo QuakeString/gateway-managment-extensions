@@ -132,6 +132,12 @@ export class DeviceProfileNameAutocompleteComponent implements ControlValueAcces
     }, 0);
   }
 
+  /** Other profiles contain the typed text ("Ladle" in "Ladle furnace"), but none has exactly this name. */
+  canCreate(profiles: DeviceProfileInfo[] | null): boolean {
+    const name = this.searchText?.trim().toLowerCase();
+    return !!name && !!profiles?.length && !profiles.some(profile => profile.name?.toLowerCase() === name);
+  }
+
   createNewProfile(event: MouseEvent): void {
     event.stopPropagation();
     const profileName = this.searchText?.trim();
