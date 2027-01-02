@@ -705,7 +705,13 @@ export class GatewayConnectorComponent extends PageComponent implements AfterVie
       attribute.value.configurationJson = config;
       attribute.value.ts = new Date().getTime();
       this.attributeUpdateSubject.next(attribute);
-      this.selectConnector(null, attribute);
+      if (this.isSameConnector(attribute)) {
+        // The open connector is the imported one: without this its form keeps the old devices, and the next Save writes them back.
+        this.unconfirmedConfig = null;
+        this.setFormValue(attribute.value);
+      } else {
+        this.selectConnector(null, attribute);
+      }
       this.cd.detectChanges();
     });
   }
