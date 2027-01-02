@@ -65,6 +65,8 @@ const VALUE_TYPE_MAP: Record<string, S7ValueType> = {
   'float64': S7ValueType.FLOAT64,
   'double': S7ValueType.FLOAT64,
   'string': S7ValueType.STRING,
+  's5time': S7ValueType.S5TIME,
+  'time': S7ValueType.TIME,
 };
 
 export interface S7TagImportDialogData {
