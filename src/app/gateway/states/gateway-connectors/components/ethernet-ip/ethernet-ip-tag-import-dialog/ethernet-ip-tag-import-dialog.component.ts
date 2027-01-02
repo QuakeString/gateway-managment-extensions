@@ -214,7 +214,7 @@ export class EthernetIPTagImportDialogComponent {
     if (tagIdx >= 0) { this.tagColumnControl.setValue(this.detectedColumns[tagIdx]); }
 
     const plcTagIdx = cols.findIndex(c =>
-      c === 'plctag' || c === 'plc_tag' || c === 'address' || c === 'plcaddress' || c === 'plc_address'
+      c === 'plctag' || c === 'plc_tag' || c === 'plc tag' || c === 'address' || c === 'plcaddress' || c === 'plc_address'
     );
     if (plcTagIdx >= 0) { this.plcTagColumnControl.setValue(this.detectedColumns[plcTagIdx]); }
 
